@@ -1,0 +1,16 @@
+# Fichiers compilés
+build/
+bin/
+*.o
+*.d
+*.out
+*.dSYM/
+
+# Données générées par l'IA (trop volumineuses / régénérables)
+logs/
+recordings/
+
+# Système / éditeurs
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,40 @@
+CC      := cc
+CFLAGS  := -Wall -Wextra -Werror -std=c11 -O2 -Iinclude -MMD -MP
+LDFLAGS :=
+LDLIBS  := -lraylib -lm
+SRC     := $(wildcard src/*.c)
+OBJ     := $(SRC:src/%.c=build/%.o)
+BIN     := bin/circuit
+
+# macOS : raylib est installé avec Homebrew (brew install raylib).
+# -isystem au lieu de -I : les éventuels warnings venant de raylib.h sont ignorés.
+ifeq ($(shell uname -s),Darwin)
+    BREW_PREFIX := $(shell brew --prefix 2>/dev/null)
+    CFLAGS  += -isystem $(BREW_PREFIX)/include
+    LDFLAGS += -L$(BREW_PREFIX)/lib
+endif
+
+all: $(BIN)
+
+$(BIN): $(OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $^ $(LDFLAGS) $(LDLIBS) -o $@
+
+build/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+run: $(BIN)
+	./$(BIN)
+
+debug: CFLAGS  += -g -O0 -fsanitize=address,undefined
+debug: LDFLAGS += -fsanitize=address,undefined
+debug: clean $(BIN)
+
+clean:
+	rm -rf build bin
+
+# -MMD -MP génère des fichiers .d : si un .h change, les .c qui l'incluent sont recompilés.
+-include $(OBJ:.o=.d)
+
+.PHONY: all run debug clean
