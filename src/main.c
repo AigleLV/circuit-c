@@ -1,20 +1,12 @@
 #include "raylib.h"
+#include "mode_play.h"
 
 int main(void)
 {
-    const int largeur = 1280;
-    const int hauteur = 720;
-
-    InitWindow(largeur, hauteur, "CIRCUIT");
+    InitWindow(1280, 720, "CIRCUIT");
     SetTargetFPS(60);
 
-    while (!WindowShouldClose())
-    {
-        BeginDrawing();
-            ClearBackground(DARKGREEN);
-            DrawText("CIRCUIT", 520, 330, 60, RAYWHITE);
-        EndDrawing();
-    }
+    mode_play_run();
 
     CloseWindow();
     return 0;

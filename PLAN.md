@@ -181,14 +181,14 @@ typedef struct {
 **Objectif :** un rectangle orienté (la future voiture) avance, recule et tourne avec
 les flèches. Physique « arcade » volontairement simple.
 
-- [ ] `vec2.h` / `vec2.c` : `vec2_add`, `vec2_sub`, `vec2_scale`, `vec2_dot`,
+- [x] `vec2.h` / `vec2.c` : `vec2_add`, `vec2_sub`, `vec2_scale`, `vec2_dot`,
       `vec2_len`, `vec2_normalize`, `vec2_rotate`, `vec2_from_angle`
-- [ ] Une première `struct Car` avec `pos`, `heading`, `speed`
-- [ ] `void car_update(Car *c, CarInput in, float dt)`
-- [ ] Lire le clavier dans `mode_play.c` et remplir un `CarInput` :
+- [x] Une première `struct Car` avec `pos`, `heading`, `speed`
+- [x] `void car_update(Car *c, CarInput in, float dt)`
+- [x] Lire le clavier dans `mode_play.c` et remplir un `CarInput` :
       **la voiture ne connaît pas le clavier** (plus tard, c'est l'IA qui remplira le `CarInput`)
-- [ ] Dessiner la voiture tournée avec `DrawRectanglePro`
-- [ ] **Pas de temps fixe** : la physique avance toujours de `DT = 1/120 s`, que l'écran
+- [x] Dessiner la voiture tournée avec `DrawRectanglePro`
+- [x] **Pas de temps fixe** : la physique avance toujours de `DT = 1/120 s`, que l'écran
       tourne à 30, 60 ou 144 FPS :
 
 ```c
