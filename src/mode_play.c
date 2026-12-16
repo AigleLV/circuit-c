@@ -42,7 +42,7 @@ void mode_play_run(void)
         BeginDrawing();
             ClearBackground(DARKGREEN);
             render_car(&car);
-            DrawText(TextFormat("%.0f km/h", car.speed * 3.6f), 10, 10, 20, RAYWHITE);
+            DrawText(TextFormat("%.0f km/h", car_forward_speed(&car) * 3.6f), 10, 10, 20, RAYWHITE);
         EndDrawing();
     }
 }

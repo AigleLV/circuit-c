@@ -220,7 +220,8 @@ sur une distance crédible, a une vitesse de pointe, et tourne comme une vraie v
   - moteur : `throttle × engine_force`
   - freins : `brake × brake_force`, dans le sens opposé à la vitesse
   - air : `−drag × v × |v|` (domine à haute vitesse → donne la vitesse de pointe)
-  - roulement : `−rolling × v` (domine à basse vitesse)
+  - roulement : force constante `rolling`, opposée au mouvement (domine à basse vitesse,
+    et arrête la voiture sans repartir en arrière)
 - [ ] Intégration d'**Euler semi-implicite** : `vel += (F / m) × dt` **puis** `pos += vel × dt`
 - [ ] Rotation par le **modèle bicyclette cinématique** :
       `yaw_rate = v_long / empattement × tanf(angle_roues)`
