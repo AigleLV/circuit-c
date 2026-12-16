@@ -164,13 +164,13 @@ typedef struct {
 
 **Objectif :** `make run` ouvre une fenêtre avec écrit « CIRCUIT », et le projet est sur GitHub.
 
-- [ ] Comprendre le `Makefile` fourni : cibles `all`, `run`, `debug`, `clean`, et
+- [x] Comprendre le `Makefile` fourni : cibles `all`, `run`, `debug`, `clean`, et
       comment raylib est trouvé (`-isystem`, `-L`, `-lraylib`)
-- [ ] Remplacer le `printf` de `main.c` par une fenêtre : `InitWindow`,
+- [x] Remplacer le `printf` de `main.c` par une fenêtre : `InitWindow`,
       boucle `while (!WindowShouldClose())`, `BeginDrawing` / `EndDrawing`, `CloseWindow`
-- [ ] `SetTargetFPS(60)`
-- [ ] `git init`, premier commit, push sur GitHub
-- [ ] Lire : différence entre compilation (`.c` → `.o`) et édition de liens (`.o` + bibliothèques → exécutable)
+- [x] `SetTargetFPS(60)`
+- [x] `git init`, premier commit, push sur GitHub
+- [x] Lire : différence entre compilation (`.c` → `.o`) et édition de liens (`.o` + bibliothèques → exécutable)
 
 **Notions :** compilation séparée, bibliothèque externe, boucle de jeu.
 
