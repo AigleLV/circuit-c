@@ -29,6 +29,13 @@ typedef struct {
     float max_reverse;      // vitesse max en marche arrière, m/s
     float drag;             // coefficient de résistance de l'air
     float rolling;          // résistance au roulement, N
+    float inertia;          // moment d'inertie (la « masse » pour tourner), kg·m²
+    float cornering_front;  // rigidité de dérive des pneus avant, N/rad
+    float cornering_rear;   // rigidité de dérive des pneus arrière, N/rad
+    float grip_front;       // adhérence μ des pneus avant (1 = asphalte sec)
+    float grip_rear;        // adhérence μ des pneus arrière (un peu plus : pneus plus larges)
+    float cg_height;        // hauteur du centre de gravité, m
+    float drive_rear;       // part du moteur envoyée à l'arrière (0 = traction, 1 = propulsion)
 } CarParams;
 
 // L'état de la voiture
@@ -40,6 +47,11 @@ typedef struct {
     float yaw_rate;     // vitesse de rotation, rad/s
     float steer;        // angle réel des roues avant, rad
     float force;        // dernière force calculée, N (pour l'affichage)
+    float slip_front;   // angle de dérive avant, rad (pour l'affichage)
+    float slip_rear;    // angle de dérive arrière, rad (pour l'affichage)
+    float accel;        // accélération longitudinale au pas précédent, m/s²
+    float load_front;   // poids sur l'essieu avant, N (pour l'affichage)
+    float load_rear;    // poids sur l'essieu arrière, N (pour l'affichage)
 } Car;
 
 void  car_init(Car *c, Vec2 pos, float heading);

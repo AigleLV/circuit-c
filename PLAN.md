@@ -263,13 +263,13 @@ couple                     τ     = a·F_f·cos δ − b·F_r
    yaw_rate += τ / I × dt
 ```
 
-- [ ] Choisir une **convention de signes** (sens de rotation, axe y vers le bas à l'écran)
+- [x] Choisir une **convention de signes** (sens de rotation, axe y vers le bas à l'écran)
       et l'écrire en commentaire en haut de `car.c`. 90 % des bugs de physique sont des
       erreurs de signe.
-- [ ] Calculer les angles de dérive avant et arrière
-- [ ] Force latérale linéaire, puis **saturée** (`fminf` / `fmaxf`) :
+- [x] Calculer les angles de dérive avant et arrière
+- [x] Force latérale linéaire, puis **saturée** (`fminf` / `fmaxf`) :
       c'est la saturation qui crée la glisse
-- [ ] Répartition du poids sur les essieux, puis **transfert de charge** (en freinant,
+- [x] Répartition du poids sur les essieux, puis **transfert de charge** (en freinant,
       le poids passe à l'avant → plus d'adhérence avant, moins à l'arrière)
 - [ ] **Cercle de friction** : un pneu qui freine ou accélère fort a moins d'adhérence latérale
 - [ ] Constater le **sous-virage** : l'avant sature en premier → la voiture élargit sa trajectoire

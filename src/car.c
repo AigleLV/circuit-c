@@ -1,6 +1,20 @@
 #include <math.h>
 #include "car.h"
 
+// ---- Conventions de signes ----
+// Écran : x vers la droite, y vers le BAS.
+// heading = 0 : la voiture regarde vers la droite de l'écran.
+// avant  = ( cos h, sin h )        droite = ( -sin h, cos h )
+// heading, yaw_rate, steer > 0  =>  vers la droite (sens des aiguilles d'une montre)
+// v_long > 0 : la voiture avance      v_lat > 0 : elle glisse vers sa droite
+
+#define GRAVITY 9.81f
+
+static float clampf(float x, float min, float max)
+{
+    return fminf(fmaxf(x, min), max);
+}
+
 void car_init(Car *c, Vec2 pos, float heading)
 {
     c->pos = pos;
@@ -9,6 +23,11 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->yaw_rate = 0.0f;
     c->steer = 0.0f;
     c->force = 0.0f;
+    c->slip_front = 0.0f;
+    c->slip_rear =0.0f;
+    c->accel = 0.0f;
+    c->load_front = 0.0f;
+    c->load_rear = 0.0f;
 
     // Caractéristiques de la voiture
     c->params.mass = 1200.0f;
@@ -23,6 +42,13 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->params.max_reverse = 5.0f;
     c->params.drag = 3.1f;
     c->params.rolling = 1200.0f;
+    c->params.inertia = 1800.0f;
+    c->params.cornering_front = 60000.0f;
+    c->params.cornering_rear = 60000.0f;
+    c->params.grip_front = 1.0f;
+    c->params.grip_rear = 1.0f;
+    c->params.cg_height = 0.5f;
+    c->params.drive_rear = 0.5f;
 }
 
 float car_forward_speed(const Car *c)
@@ -32,11 +58,17 @@ float car_forward_speed(const Car *c)
 
 void car_update(Car *c, CarInput in, float dt)
 {
-    const CarParams *p = &c->params;   // raccourci : p->mass au lieu de c->params.mass
+    const CarParams *p = &c->params;
+    float a = p->cg_to_front;          // centre de gravité → essieu avant
+    float b = p->cg_to_rear;           // centre de gravité → essieu arrière
+    float empattement = a + b;
 
     // ---- 1. Repère local ----
     Vec2  avant  = vec2_from_angle(c->heading);
+    Vec2  droite = { -avant.y, avant.x };     // « avant » tourné de 90° vers la droite
     float v_long = vec2_dot(c->vel, avant);
+    float v_lat  = vec2_dot(c->vel, droite);                // vitesse de glisse vers la droite
+    float w      = c->yaw_rate;
 
     // ---- 2. Volant progressif ----
     float rapport      = fabsf(v_long) / p->steer_ref_speed;
@@ -48,31 +80,77 @@ void car_update(Car *c, CarInput in, float dt)
     if (ecart < -pas_max) ecart = -pas_max;
     c->steer += ecart;
 
-    // ---- 3. Forces (en newtons) ----
-    float F = in.throttle * p->engine_force;
-    if (in.brake > 0.0f && v_long > 0.5f) F -= in.brake * p->brake_force;     // freiner
-    else if (in.brake > 0.0f)             F -= in.brake * p->reverse_force;   // marche arrière
-    F -= p->drag * v_long * fabsf(v_long);                                    // air
-    if (v_long > 0.0f) F -= p->rolling;                                       // roulement
-    if (v_long < 0.0f) F += p->rolling;
-    c->force = F;
+    // ---- 3. Forces longitudinales, séparées par origine ----
+    float F_moteur = in.throttle * p->engine_force;       // passe par les pneus moteurs
+    float F_frein  = 0.0f;                                 // passe par les 4 pneus (positif = freine)
+    if (in.brake > 0.0f && v_long > 0.5f) F_frein   = in.brake * p->brake_force;
+    else if (in.brake > 0.0f)             F_moteur -= in.brake * p->reverse_force;
+    float F_resist = -p->drag * v_long * fabsf(v_long);   // air + roulement : agit sur la caisse
+    if (v_long > 0.0f) F_resist -= p->rolling;
+    if (v_long < 0.0f) F_resist += p->rolling;
 
-    // ---- 4. Nouvelle vitesse ----
+
+    // ---- 4. Poids sur chaque essieu, avec transfert de charge ----
+    float transfert     = p->mass * c->accel * p->cg_height / empattement;
+    float poids_avant   = fmaxf(p->mass * GRAVITY * b / empattement - transfert, 0.0f);
+    float poids_arriere = fmaxf(p->mass * GRAVITY * a / empattement + transfert, 0.0f);
+    c->load_front = poids_avant;
+    c->load_rear  = poids_arriere;
+
+    // ---- 5. Angles de dérive ----
+    float sens = (v_long >= 0.0f) ? 1.0f : -1.0f;   // +1 en avant, -1 en marche arrière
+    float derive_avant   = atan2f(v_lat + a * w, fabsf(v_long)) - sens * c->steer;
+    float derive_arriere = atan2f(v_lat - b * w, fabsf(v_long));
+    c->slip_front = derive_avant;
+    c->slip_rear  = derive_arriere;
+
+    // ---- 6. Forces des pneus ----
+    // a) ce que chaque essieu doit transmettre vers l'avant / l'arrière
+    float part_avant = poids_avant / (poids_avant + poids_arriere);                     // part du freinage pour l'avant (0 à 1)
+    float Fx_avant   = F_moteur * (1.0f - p->drive_rear) - F_frein * part_avant;
+    float Fx_arriere = F_moteur * p->drive_rear          - F_frein * (1.0f - part_avant);
+
+    // b) cercle de friction
+    float max_avant   = p->grip_front * poids_avant;
+    float max_arriere = p->grip_rear  * poids_arriere;
+    Fx_avant   = clampf(Fx_avant,   -max_avant,   max_avant);
+    Fx_arriere = clampf(Fx_arriere, -max_arriere, max_arriere);
+    float lat_max_avant   = sqrtf(fmaxf(max_avant   * max_avant   - Fx_avant   * Fx_avant,   0.0f));
+    float lat_max_arriere = sqrtf(fmaxf(max_arriere * max_arriere - Fx_arriere * Fx_arriere, 0.0f));
+
+    // c) forces latérales : comme avant, mais limitées par ce qui reste
+    float F_avant   = clampf(-p->cornering_front * derive_avant,   -lat_max_avant,   lat_max_avant);
+    float F_arriere = clampf(-p->cornering_rear  * derive_arriere, -lat_max_arriere, lat_max_arriere);
+
+    // ---- 7. Force latérale totale et couple ----
+    float F_lat  = F_avant * cosf(c->steer) + F_arriere;
+    float couple = a * F_avant * cosf(c->steer) - b * F_arriere;
+    float F_long = Fx_avant + Fx_arriere + F_resist;
+    c->force = F_long;    
+
+    // ---- 8. Nouvelles vitesses ----
     float ancienne = v_long;
-    v_long += F / p->mass * dt;
+    v_long += F_long / p->mass * dt;
     bool lache           = (in.throttle == 0.0f && in.brake == 0.0f);
     bool change_de_signe = (ancienne > 0.0f && v_long < 0.0f) || (ancienne < 0.0f && v_long > 0.0f);
     if (lache && change_de_signe) v_long = 0.0f;
     if (v_long < -p->max_reverse) v_long = -p->max_reverse;
+    c->accel = (v_long - ancienne) / dt;
+    v_lat += F_lat / c->params.mass * dt;
+    w     += couple / c->params.inertia * dt;
 
-    // ---- 5. Rotation (modèle bicyclette) ----
-    float empattement = p->cg_to_front + p->cg_to_rear;
-    c->yaw_rate = v_long * tanf(c->steer) / empattement;
-    c->heading += c->yaw_rate * dt;
+    // ---- 9. Basse vitesse : on reprend le modèle de l'étape 2 ----
+    float k = clampf((fabsf(v_long) - 2.0f) / 3.0f, 0.0f, 1.0f);   // 0 sous 2 m/s, 1 au-dessus de 5 m/s
+    float w_etape2 = v_long * tanf(c->steer) / empattement;
+    w     = k * w + (1.0f - k) * w_etape2;
+    v_lat = k * v_lat;
 
-    // ---- 6. Adhérence parfaite ----
-    c->vel = vec2_scale(vec2_from_angle(c->heading), v_long);
-
-    // ---- 7. Position ----
-    c->pos = vec2_add(c->pos, vec2_scale(c->vel, dt));
+    // ---- 10. Retour dans le repère du monde ----
+    c->yaw_rate = w;
+    c->vel      = vec2_add(vec2_scale(avant, v_long), vec2_scale(droite, v_lat));
+    c->heading += w * dt;
+    c->pos      = vec2_add(c->pos, vec2_scale(c->vel, dt));
 }
+
+
+
