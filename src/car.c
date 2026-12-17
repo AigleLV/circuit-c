@@ -46,7 +46,7 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->params.cornering_front = 60000.0f;
     c->params.cornering_rear = 60000.0f;
     c->params.grip_front = 1.0f;
-    c->params.grip_rear = 1.0f;
+    c->params.grip_rear = 1.1f;
     c->params.cg_height = 0.5f;
     c->params.drive_rear = 0.5f;
 }
