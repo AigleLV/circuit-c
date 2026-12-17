@@ -214,21 +214,21 @@ séparation entrée / logique / affichage.
 sur une distance crédible, a une vitesse de pointe, et tourne comme une vraie voiture
 (pas comme un tank qui pivote sur place).
 
-- [ ] Passer à l'état complet : `vel` (Vec2), `yaw_rate`, et une `CarParams`
-- [ ] **Repère local** de la voiture : `v_long = dot(vel, avant)`, `v_lat = dot(vel, droite)`
-- [ ] Forces longitudinales :
+- [x] Passer à l'état complet : `vel` (Vec2), `yaw_rate`, et une `CarParams`
+- [x] **Repère local** de la voiture : `v_long = dot(vel, avant)`, `v_lat = dot(vel, droite)`
+- [x] Forces longitudinales :
   - moteur : `throttle × engine_force`
   - freins : `brake × brake_force`, dans le sens opposé à la vitesse
   - air : `−drag × v × |v|` (domine à haute vitesse → donne la vitesse de pointe)
   - roulement : force constante `rolling`, opposée au mouvement (domine à basse vitesse,
     et arrête la voiture sans repartir en arrière)
-- [ ] Intégration d'**Euler semi-implicite** : `vel += (F / m) × dt` **puis** `pos += vel × dt`
-- [ ] Rotation par le **modèle bicyclette cinématique** :
+- [x] Intégration d'**Euler semi-implicite** : `vel += (F / m) × dt` **puis** `pos += vel × dt`
+- [x] Rotation par le **modèle bicyclette cinématique** :
       `yaw_rate = v_long / empattement × tanf(angle_roues)`
-- [ ] Les roues tournent progressivement vers l'angle demandé (pas de braquage instantané)
-- [ ] Braquage max réduit à haute vitesse (comme dans les jeux de course)
-- [ ] Marche arrière quand on freine à l'arrêt
-- [ ] HUD de debug : vitesse en km/h, et **les vecteurs vitesse et forces dessinés à l'écran**
+- [x] Les roues tournent progressivement vers l'angle demandé (pas de braquage instantané)
+- [x] Braquage max réduit à haute vitesse (comme dans les jeux de course)
+- [x] Marche arrière quand on freine à l'arrêt
+- [x] HUD de debug : vitesse en km/h, et **les vecteurs vitesse et forces dessinés à l'écran**
 
 **Notions :** vecteurs, repère monde vs repère local, intégration numérique,
 paramètres regroupés dans une `struct` plutôt qu'éparpillés en `#define`.

@@ -25,10 +25,17 @@ void mode_play_run(void)
 
     float accumulator = 0.0f;
 
+    bool show_hud = true;
+
+    bool debug = false;
+
     while (!WindowShouldClose())
     {
         // 1. Entrées
         CarInput input = read_keyboard();
+
+        if (IsKeyPressed(KEY_TAB)) show_hud = (!show_hud);
+        if (IsKeyPressed(KEY_A)) debug = (!debug);
 
         // 2. Physique, toujours par pas de DT
         accumulator += GetFrameTime();
@@ -42,7 +49,8 @@ void mode_play_run(void)
         BeginDrawing();
             ClearBackground(DARKGREEN);
             render_car(&car);
-            DrawText(TextFormat("%.0f km/h", car_forward_speed(&car) * 3.6f), 10, 10, 20, RAYWHITE);
+            if (debug) render_car_debug(&car);
+            if (show_hud) render_hud(&car, input);
         EndDrawing();
     }
 }
