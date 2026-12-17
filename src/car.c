@@ -28,6 +28,12 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->accel = 0.0f;
     c->load_front = 0.0f;
     c->load_rear = 0.0f;
+    c->fx_front = 0.0f;
+    c->fy_front = 0.0f;
+    c->fx_rear = 0.0f;
+    c->fy_rear = 0.0f;
+    c->sliding_front = false;
+    c->sliding_rear = false;    
 
     // Caractéristiques de la voiture
     c->params.mass = 1200.0f;
@@ -49,6 +55,7 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->params.grip_rear = 1.1f;
     c->params.cg_height = 0.5f;
     c->params.drive_rear = 0.5f;
+    c->params.handbrake_grip = 0.8f;
 }
 
 float car_forward_speed(const Car *c)
@@ -121,6 +128,27 @@ void car_update(Car *c, CarInput in, float dt)
     // c) forces latérales : comme avant, mais limitées par ce qui reste
     float F_avant   = clampf(-p->cornering_front * derive_avant,   -lat_max_avant,   lat_max_avant);
     float F_arriere = clampf(-p->cornering_rear  * derive_arriere, -lat_max_arriere, lat_max_arriere);
+
+    // d) frein à main : les roues arrière sont bloquées, le pneu frotte comme une gomme
+    bool bloque = false;
+    if (in.handbrake) {
+        float vx  = v_long;                             // vitesse du pneu arrière vers l'avant
+        float vy  = v_lat - b * w;                      // vitesse du pneu arrière vers la droite
+        float vit = sqrtf(vx * vx + vy * vy);           // sa vitesse totale
+        if (vit > 0.5f) {
+            float frottement = p->handbrake_grip * max_arriere;
+            Fx_arriere = -frottement * vx / vit;        // opposé au mouvement du pneu
+            F_arriere  = -frottement * vy / vit;
+            bloque = true;
+        }
+    }
+
+    // e) on garde les forces et l'état des pneus pour l'affichage
+    c->fx_front = Fx_avant;    c->fy_front = F_avant;
+    c->fx_rear  = Fx_arriere;  c->fy_rear  = F_arriere;
+    bool assez_vite = fabsf(v_long) > 2.0f;   // en dessous : modèle de l'étape 2, pas de vraie glisse
+    c->sliding_front = assez_vite && (Fx_avant * Fx_avant + F_avant * F_avant > 0.98f * max_avant * max_avant);
+    c->sliding_rear  = assez_vite && (bloque || Fx_arriere * Fx_arriere + F_arriere * F_arriere > 0.98f * max_arriere * max_arriere);
 
     // ---- 7. Force latérale totale et couple ----
     float F_lat  = F_avant * cosf(c->steer) + F_arriere;

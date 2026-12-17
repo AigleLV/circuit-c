@@ -1,11 +1,50 @@
 #include "raylib.h"
+#include <math.h>
 #include "render.h"
+#include "skid.h"
 
 #define PIXELS_PER_METER 10.0f
 
 static Vector2 to_screen(Vec2 p)
 {
     return (Vector2){ p.x * PIXELS_PER_METER, p.y * PIXELS_PER_METER };
+}
+
+void render_skids(const Skids *s)
+{
+    for (int i = 0; i < s->count; i++) {
+        DrawLineEx(to_screen(s->seg[i].a), to_screen(s->seg[i].b), 3.0f, Fade(BLACK, 0.35f));
+    }
+}
+
+static void draw_friction_circle(int cx, int cy, int r, float fx, float fy,
+                                 float poids, float grip, bool glisse, const char *nom)
+{
+    DrawCircleLines(cx, cy, (float)r, RAYWHITE);
+    DrawLine(cx - r, cy, cx + r, cy, Fade(RAYWHITE, 0.3f));
+    DrawLine(cx, cy - r, cx, cy + r, Fade(RAYWHITE, 0.3f));
+
+    float max = grip * poids;
+    if (max > 1.0f) {
+        int px = (fx / max) * r;;     // à droite : le pneu pousse vers la droite
+        int py = (fy / max) * r;     // en haut  : le pneu pousse vers l'avant
+        DrawCircle(px, py, 6.0f, glisse ? RED : LIME);
+    }
+
+    float mu = (poids > 1.0f) ? sqrtf(fx * fx + fy * fy) / poids : 0.0f;
+    DrawText(TextFormat("%s mu %.2f", nom, mu), cx - r, cy + r + 8, 20, RAYWHITE);
+}
+
+void render_telemetry(const Car *c)
+{
+    const int r  = 50;
+    const int x0 = GetScreenWidth() - 260;
+
+    DrawRectangle(x0 - 10, 5, 255, 2 * r + 50, Fade(BLACK, 0.5f));
+    draw_friction_circle(x0 + r + 5,      15 + r, r, c->fx_front, c->fy_front,
+                         c->load_front, c->params.grip_front, c->sliding_front, "AV");
+    draw_friction_circle(x0 + 3 * r + 30, 15 + r, r, c->fx_rear, c->fy_rear,
+                         c->load_rear, c->params.grip_rear, c->sliding_rear, "AR");
 }
 
 void render_hud(const Car *c, CarInput in)

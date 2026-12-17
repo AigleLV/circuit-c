@@ -2,6 +2,7 @@
 #include "mode_play.h"
 #include "car.h"
 #include "render.h"
+#include "skid.h"
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
@@ -22,6 +23,9 @@ void mode_play_run(void)
 {
     Car car;
     car_init(&car, (Vec2){ 64.0f, 36.0f }, 0.0f);   // centre de l'écran, vers la droite
+    
+    static Skids skids;          // static : en dehors de la pile
+    skids_init(&skids);
 
     float accumulator = 0.0f;
 
@@ -44,13 +48,18 @@ void mode_play_run(void)
             car_update(&car, input, DT);
             accumulator -= DT;
         }
+        skids_update(&skids, &car);
 
         // 3. Dessin
         BeginDrawing();
             ClearBackground(DARKGREEN);
+            render_skids(&skids);          // au sol : avant la voiture
             render_car(&car);
             if (debug) render_car_debug(&car);
-            if (show_hud) render_hud(&car, input);
+            if (show_hud) {
+                render_hud(&car, input);
+                render_telemetry(&car);
+            }
         EndDrawing();
     }
 }

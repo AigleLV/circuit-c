@@ -36,6 +36,7 @@ typedef struct {
     float grip_rear;        // adhérence μ des pneus arrière (un peu plus : pneus plus larges)
     float cg_height;        // hauteur du centre de gravité, m
     float drive_rear;       // part du moteur envoyée à l'arrière (0 = traction, 1 = propulsion)
+    float handbrake_grip;   // adhérence d'un pneu bloqué, en fraction de μ    
 } CarParams;
 
 // L'état de la voiture
@@ -52,6 +53,10 @@ typedef struct {
     float accel;        // accélération longitudinale au pas précédent, m/s²
     float load_front;   // poids sur l'essieu avant, N (pour l'affichage)
     float load_rear;    // poids sur l'essieu arrière, N (pour l'affichage)
+    float fx_front, fy_front;   // forces du pneu avant (vers l'avant, vers la droite), N
+    float fx_rear,  fy_rear;    // forces du pneu arrière, N
+    bool  sliding_front;        // le pneu avant glisse-t-il ? (pour les traces)
+    bool  sliding_rear;    
 } Car;
 
 void  car_init(Car *c, Vec2 pos, float heading);
