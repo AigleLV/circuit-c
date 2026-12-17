@@ -26,8 +26,8 @@ static void draw_friction_circle(int cx, int cy, int r, float fx, float fy,
 
     float max = grip * poids;
     if (max > 1.0f) {
-        int px = (fx / max) * r;;     // à droite : le pneu pousse vers la droite
-        int py = (fy / max) * r;     // en haut  : le pneu pousse vers l'avant
+        int px = cx + (int)(fy / max * r);     // à droite : le pneu pousse vers la droite
+        int py = cy - (int)(fx / max * r);     // en haut  : le pneu pousse vers l'avant
         DrawCircle(px, py, 6.0f, glisse ? RED : LIME);
     }
 
@@ -53,7 +53,7 @@ void render_hud(const Car *c, CarInput in)
     const int h = 22;      // hauteur d'une ligne
     int y = 15;            // position de la ligne en cours
 
-    DrawRectangle(5, 5, 280, 8 * h + 10, Fade(BLACK, 0.5f));   // fond semi-transparent
+    DrawRectangle(5, 5, 330, 8 * h + 10, Fade(BLACK, 0.5f));   // fond semi-transparent
 
     DrawText(TextFormat("Vitesse  : %.0f km/h", car_forward_speed(c) * 3.6f), x, y, 20, RAYWHITE);
     y += h;
