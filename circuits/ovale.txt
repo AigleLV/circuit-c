@@ -1,0 +1,33 @@
+# circuits/ovale.txt — les lignes qui commencent par # sont ignorées
+name   Ovale
+width  12            # largeur de la piste, en mètres
+
+# Ligne centrale : boucle fermée, points dans l'ordre de la course.
+# Le premier point est la ligne de départ.
+
+# Ligne droite du haut (des points alignés = une vraie ligne droite)
+point  -40  -60
+point    0  -60
+point   40  -60
+point   80  -60
+# Virage de droite : un demi-cercle de rayon 60 m (un point tous les 30°)
+point  110.0 -52.0
+point  132.0 -30.0
+point  140.0   0.0
+point  132.0  30.0
+point  110.0  52.0
+# Ligne droite du bas
+point   80   60
+point   40   60
+point    0   60
+point  -40   60
+point  -80   60
+# Virage de gauche
+point -110.0  52.0
+point -132.0  30.0
+point -140.0   0.0
+point -132.0 -30.0
+point -110.0 -52.0
+point  -80  -60
+
+sand   150    0  12  # bac à sable : x y rayon (étape 5)

@@ -271,14 +271,14 @@ couple                     τ     = a·F_f·cos δ − b·F_r
       c'est la saturation qui crée la glisse
 - [x] Répartition du poids sur les essieux, puis **transfert de charge** (en freinant,
       le poids passe à l'avant → plus d'adhérence avant, moins à l'arrière)
-- [ ] **Cercle de friction** : un pneu qui freine ou accélère fort a moins d'adhérence latérale
-- [ ] Constater le **sous-virage** : l'avant sature en premier → la voiture élargit sa trajectoire
-- [ ] Constater le **survirage** : l'arrière sature en premier → la voiture se met en travers
-- [ ] Frein à main : réduit fortement l'adhérence arrière → drift
-- [ ] Éviter la division par ~0 à très basse vitesse (vitesse minimale dans `atan2`,
+- [x] **Cercle de friction** : un pneu qui freine ou accélère fort a moins d'adhérence latérale
+- [x] Constater le **sous-virage** : l'avant sature en premier → la voiture élargit sa trajectoire
+- [x] Constater le **survirage** : l'arrière sature en premier → la voiture se met en travers
+- [x] Frein à main : réduit fortement l'adhérence arrière → drift
+- [x] Éviter la division par ~0 à très basse vitesse (vitesse minimale dans `atan2`,
       ou mélange avec le modèle de l'étape 2 en dessous de ~2 m/s)
-- [ ] Traces de pneus au sol quand ça glisse (joli **et** très utile pour comprendre)
-- [ ] Panneau de télémétrie : angles de dérive, forces par essieu, μ utilisé
+- [x] Traces de pneus au sol quand ça glisse (joli **et** très utile pour comprendre)
+- [x] Panneau de télémétrie : angles de dérive, forces par essieu, μ utilisé
 
 **Notions :** `atan2f`, `fminf` / `fmaxf`, stabilité numérique, débogage visuel,
 réglage de paramètres (un seul changement à la fois !).
