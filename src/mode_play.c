@@ -1,8 +1,12 @@
+#include <math.h>      // atan2f
+#include <stdio.h>     // printf
 #include "raylib.h"
+
 #include "mode_play.h"
 #include "car.h"
 #include "render.h"
 #include "skid.h"
+#include "track.h"
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
@@ -19,27 +23,46 @@ static CarInput read_keyboard(void)
     return in;
 }
 
-void mode_play_run(void)
+// Place la voiture 8 m derrière la ligne de départ, dans le sens de la piste
+static void place_on_grid(Car *car, const Track *t)
 {
+    const TrackPoint *depart = &t->pts[0];
+    Vec2  pos = vec2_sub(depart->pos, vec2_scale(depart->tangent, 8.0f));   // 8 m en arrière
+    float cap = atan2f(depart->tangent.y, depart->tangent.x);              // l'angle de la tangente
+    car_init(car, pos, cap);
+}
+
+void mode_play_run(const char *circuit)
+{
+    Track track;
+    if (!track_load(&track, circuit)) return;    // le message d'erreur est déjà affiché
+    printf("Circuit %s : %.0f m\n", track.name, track.length);
+
     Car car;
-    car_init(&car, (Vec2){ 64.0f, 36.0f }, 0.0f);   // centre de l'écran, vers la droite
-    
+    place_on_grid(&car, &track);
+    float zoom = 1.0f;
+
     static Skids skids;          // static : en dehors de la pile
     skids_init(&skids);
 
     float accumulator = 0.0f;
-
-    bool show_hud = true;
-
-    bool debug = false;
+    bool  show_hud    = true;
+    bool  debug       = false;
 
     while (!WindowShouldClose())
     {
         // 1. Entrées
         CarInput input = read_keyboard();
 
-        if (IsKeyPressed(KEY_TAB)) show_hud = (!show_hud);
-        if (IsKeyPressed(KEY_A)) debug = (!debug);
+        if (IsKeyPressed(KEY_TAB)) show_hud = !show_hud;
+        if (IsKeyPressed(KEY_A))   debug    = !debug;        // A en QWERTY = touche Q en AZERTY
+        if (IsKeyPressed(KEY_R)) {                           // R : retour sur la ligne de départ
+            place_on_grid(&car, &track);
+            skids_init(&skids);                              // effacer les traces de pneus
+        }
+        zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
+        if (zoom < 0.2f) zoom = 0.2f;                        // garder zoom entre 0.2 et 3
+        if (zoom > 3.0f) zoom = 3.0f;
 
         // 2. Physique, toujours par pas de DT
         accumulator += GetFrameTime();
@@ -52,14 +75,19 @@ void mode_play_run(void)
 
         // 3. Dessin
         BeginDrawing();
-            ClearBackground(DARKGREEN);
-            render_skids(&skids);          // au sol : avant la voiture
-            render_car(&car);
-            if (debug) render_car_debug(&car);
+            ClearBackground(DARKGREEN);            // l'herbe
+            render_begin_world(&car, zoom);        // ce qui suit bouge avec la caméra
+                render_track(&track);              // la piste, en premier (tout en dessous)
+                render_skids(&skids);              // au sol : avant la voiture
+                render_car(&car);
+                if (debug) render_car_debug(&car);
+            render_end_world();                    // ce qui suit reste fixe à l'écran
             if (show_hud) {
                 render_hud(&car, input);
                 render_telemetry(&car);
             }
         EndDrawing();
     }
+
+    track_free(&track);                            // on rend la mémoire du circuit
 }

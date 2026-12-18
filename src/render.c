@@ -10,6 +10,57 @@ static Vector2 to_screen(Vec2 p)
     return (Vector2){ p.x * PIXELS_PER_METER, p.y * PIXELS_PER_METER };
 }
 
+// ---- Caméra : tout ce qui est dessiné entre begin et end suit la voiture ----
+void render_begin_world(const Car *suivie, float zoom)
+{
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };                 // le centre de l'écran, en pixels
+    cam.target = to_screen(suivie->pos);                 // la voiture, convertie en pixels
+    cam.zoom   = zoom;
+    BeginMode2D(cam);
+}
+
+void render_end_world(void)
+{
+    EndMode2D();
+}
+
+// ---- Piste ----
+// Un point du bord : à gauche (cote = -1) ou à droite (cote = +1) de la ligne centrale
+static Vector2 bord(const TrackPoint *p, float demi, float cote)
+{
+    return to_screen(vec2_add(p->pos, vec2_scale(p->normal, cote * demi)));
+}
+
+void render_track(const Track *t)
+{
+    float demi = t->width / 2.0f;
+
+    // 1. Le goudron : un quadrilatère entre chaque point et le suivant
+    for (int i = 0; i < t->count; i++) {
+        const TrackPoint *a = &t->pts[i];
+        const TrackPoint *b = &t->pts[(i + 1) % t->count];     // le suivant (le dernier rejoint le premier)
+        Vector2 ag = bord(a, demi, -1.0f);
+        Vector2 ad = bord(a, demi, +1.0f);
+        Vector2 bg = bord(b, demi, -1.0f);
+        Vector2 bd = bord(b, demi, +1.0f);
+        DrawTriangle(ag, ad, bd, DARKGRAY);       // ⚠️ l'ordre des sommets compte
+        DrawTriangle(ag, bd, bg, DARKGRAY);
+    }
+
+    // 2. Les lignes blanches des bords, par-dessus le goudron
+    for (int i = 0; i < t->count; i++) {
+        const TrackPoint *a = &t->pts[i];
+        const TrackPoint *b = &t->pts[(i + 1) % t->count];
+        DrawLineEx(bord(a, demi, -1.0f), bord(b, demi, -1.0f), 3.0f, RAYWHITE);   // bord gauche
+        DrawLineEx(bord(a, demi, +1.0f), bord(b, demi, +1.0f), 3.0f, RAYWHITE);   // bord droit
+    }
+
+    // 3. La ligne de départ, en travers de la piste au point 0
+    const TrackPoint *d = &t->pts[0];
+    DrawLineEx(bord(d, demi, -1.0f), bord(d, demi, +1.0f), 8.0f, RAYWHITE);
+}
+
 void render_skids(const Skids *s)
 {
     for (int i = 0; i < s->count; i++) {
