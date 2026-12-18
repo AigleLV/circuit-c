@@ -1,0 +1,53 @@
+# circuits/virages.txt — un virage de chaque sorte
+name   Virages
+width  12
+
+# Ligne droite du haut, vers la droite (départ)
+point  -40  -90
+point    0  -90
+point   40  -90
+# Virage 1 : 90° à droite, rayon 30 m
+point   55  -86
+point   66  -75
+point   70  -60
+# Descente
+point   70  -30
+point   70    0
+# Virage 2 : 90° à gauche, rayon 30 m
+point   74   15
+point   85   26
+point  100   30
+# Petite ligne droite
+point  130   30
+point  150   30
+point  160   30
+# Virage 3 : épingle à droite (demi-tour), rayon 20 m
+point  170.0  32.7
+point  177.3  40.0
+point  180.0  50.0
+point  177.3  60.0
+point  170.0  67.3
+point  160    70
+# Grande ligne droite du bas, vers la gauche
+point  150    70
+point  120    70
+point   80   70
+point   40   70
+point    0   70
+point  -40   70
+point  -60   70
+# Virage 4 : grande courbe rapide à droite, rayon 50 m
+point  -85   63
+point -103   45
+point -110   20
+# Remontée
+point -110  -20
+point -110  -60
+# Virage 5 : 90° à droite, rayon 30 m, puis retour au départ
+point -106  -75
+point  -95  -86
+point  -80  -90
+
+# Bacs à sable (étape 5) : x y rayon
+sand   198   50  10    # à la sortie de l'épingle
+sand  -108   68   8    # à l'extérieur de la grande courbe

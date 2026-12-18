@@ -154,3 +154,13 @@ void render_car_debug(const Car *c)
     DrawLineEx(to_screen(c->pos), to_screen(force), 2.0f, BLACK);
 
 }
+
+// Mode debug : les points de contrôle du fichier, avec leur numéro (pratique pour dessiner un circuit)
+void render_track_debug(const Track *t)
+{
+    for (int i = 0; i < t->ctrl_count; i++) {
+        Vector2 p = to_screen(t->ctrl[i]);
+        DrawCircleV(p, 6.0f, RED);
+        DrawText(TextFormat("%d", i + 1), (int)p.x + 8, (int)p.y - 10, 20, YELLOW);
+    }
+}

@@ -25,7 +25,7 @@ build/%.o: src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 run: $(BIN)
-	./$(BIN)
+	./$(BIN) $(CIRCUIT)
 
 debug: CFLAGS  += -g -O0 -fsanitize=address,undefined
 debug: LDFLAGS += -fsanitize=address,undefined

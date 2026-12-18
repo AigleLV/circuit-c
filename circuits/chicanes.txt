@@ -1,0 +1,54 @@
+# circuits/chicanes.txt — trois chicanes : il faut freiner et changer de côté vite
+name   Chicanes
+width  10            # plus étroit : moins de place pour se rattraper
+
+# Ligne droite du haut, vers la droite (départ)
+point  -40  -70
+point  -20  -70
+# Chicane 1 : on se décale de 8 m vers la droite, puis on revient
+point    0  -70
+point   20  -62
+point   40  -62
+point   60  -70
+point   80  -70
+point  100  -70
+# Virage 1 : 90° à droite, rayon 30 m
+point  115  -66
+point  126  -55
+point  130  -40
+# Descente avec la chicane 2 : un coup de volant à gauche, puis à droite
+point  130  -25
+point  130  -10
+point  138    5
+point  138   20
+point  130   35
+point  130   50
+# Virage 2 : 90° à droite, rayon 30 m
+point  126   65
+point  115   76
+point  100   80
+# Ligne droite du bas, vers la gauche, avec la chicane 3 (décalage de 8 m)
+point   80   80
+point   60   80
+point   40   80
+point   20   80
+point    0   88
+point  -20   88
+point  -40   80
+point  -60   80
+# Virage 3 : 90° à droite, rayon 30 m
+point  -75   76
+point  -86   65
+point  -90   50
+# Remontée
+point  -90   20
+point  -90  -10
+point  -90  -40
+# Virage 4 : 90° à droite, rayon 30 m, puis retour au départ
+point  -86  -55
+point  -75  -66
+point  -60  -70
+
+# Bacs à sable (étape 5) : x y rayon
+sand   134  -74  10    # à l'extérieur du virage 1
+sand   -15  105   8    # derrière la chicane 3

@@ -80,7 +80,10 @@ void mode_play_run(const char *circuit)
                 render_track(&track);              // la piste, en premier (tout en dessous)
                 render_skids(&skids);              // au sol : avant la voiture
                 render_car(&car);
-                if (debug) render_car_debug(&car);
+                if (debug) {
+                    render_track_debug(&track);
+                    render_car_debug(&car);
+                }
             render_end_world();                    // ce qui suit reste fixe à l'écran
             if (show_hud) {
                 render_hud(&car, input);
