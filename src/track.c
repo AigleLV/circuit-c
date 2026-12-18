@@ -2,6 +2,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "track.h"
+#include <math.h>      // ceilf
+
+#define SAMPLE_STEP 1.0f   // un point tous les ~1 m
 
 // Ajoute un point de contrôle, en agrandissant le tableau si besoin
 static bool push_ctrl(Track *t, Vec2 p)
@@ -14,6 +17,72 @@ static bool push_ctrl(Track *t, Vec2 p)
         t->ctrl_cap = new_cap;
     }
     t->ctrl[t->ctrl_count++] = p;                                               // ranger p, et compter un point de plus
+    return true;
+}
+
+// Spline de Catmull-Rom : la courbe entre p1 et p2, guidée par leurs voisins p0 et p3.
+// u va de 0 (on est sur p1) à 1 (on est sur p2).
+static Vec2 catmull_rom(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, float u)
+{
+    float u2 = u * u;
+    float u3 = u2 * u;
+    Vec2 r;
+    r.x = 0.5f * (2.0f * p1.x
+                 + (-p0.x + p2.x) * u
+                 + (2.0f * p0.x - 5.0f * p1.x + 4.0f * p2.x - p3.x) * u2
+                 + (-p0.x + 3.0f * p1.x - 3.0f * p2.x + p3.x) * u3);
+    r.y = 0.5f * (2.0f * p1.y
+                 + (-p0.y + p2.y) * u
+                 + (2.0f * p0.y - 5.0f * p1.y + 4.0f * p2.y - p3.y) * u2
+                 + (-p0.y + 3.0f * p1.y - 3.0f * p2.y + p3.y) * u3);
+    return r;
+}
+
+// Nombre de morceaux de ~1 m pour aller de a à b (au moins 1)
+static int nb_pas(Vec2 a, Vec2 b)
+{
+    int pas = (int)ceilf(vec2_len(vec2_sub(b, a)) / SAMPLE_STEP);    // longueur du tronçon a → b
+    return (pas < 1) ? 1 : pas;
+}
+
+static bool build_centerline(Track *t)
+{
+    int n = t->ctrl_count;
+
+    // 1. Compter les points, pour réserver la mémoire en une seule fois
+    int total = 0;
+    for (int i = 0; i < n; i++) {
+        total += nb_pas(t->ctrl[i], t->ctrl[(i + 1) % n]);       // du point i au suivant (le dernier rejoint le premier)
+    }
+    t->pts = malloc(total * sizeof *t->pts);
+    if (t->pts == NULL) return false;
+    t->count = total;
+
+    // 2. Calculer les positions, tronçon par tronçon
+    int k = 0;                                  // prochaine case libre dans t->pts
+    for (int i = 0; i < n; i++) {
+        Vec2 p0 = t->ctrl[(i - 1 + n) % n];                 // le voisin d'avant
+        Vec2 p1 = t->ctrl[i];                   // début du tronçon
+        Vec2 p2 = t->ctrl[(i + 1) % n];                 // fin du tronçon
+        Vec2 p3 = t->ctrl[(i + 2) % n];                 // le voisin d'après
+        int pas = nb_pas(p1, p2);
+        for (int j = 0; j < pas; j++) {
+            t->pts[k++].pos = catmull_rom(p0, p1, p2, p3, (float)j / pas);
+        }
+    }
+
+    // 3. Tangente, normale et distance depuis le départ
+    float s = 0.0f;
+    for (int i = 0; i < total; i++) {
+        Vec2 suivant   = t->pts[(i + 1) % total].pos;
+        Vec2 precedent = t->pts[(i - 1 + total) % total].pos;
+        Vec2 tan       = vec2_normalize(vec2_sub(suivant, precedent));
+        t->pts[i].tangent = tan;
+        t->pts[i].normal  = (Vec2){ -tan.y, tan.x };
+        t->pts[i].s       = s;
+        s += vec2_len(vec2_sub(suivant, t->pts[i].pos));   // distance jusqu'au point suivant
+    }
+    t->length = s;                            // longueur d'un tour complet
     return true;
 }
 
@@ -67,8 +136,11 @@ bool track_load(Track *t, const char *path)
         fprintf(stderr, "Erreur : %s : il faut au moins 4 points (il y en a %d)\n", path, t->ctrl_count);
         ok = false;
     }
-    // (partie 4B : construire la ligne centrale lissée ici)
-
+    if (ok && !build_centerline(t)) {
+        fprintf(stderr, "Erreur : %s : plus de mémoire\n", path);
+        ok = false;
+    }
+    
     if (!ok) track_free(t);            // en cas d'erreur, on ne laisse rien traîner
     return ok;
 }
