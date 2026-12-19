@@ -79,6 +79,7 @@ void mode_play_run(const char *circuit)
         while (accumulator >= DT) {
             terrain_sense(&terrain, &car);       // le sol sous les roues, juste avant la physique
             car_update(&car, input, DT);
+            terrain_collide(&terrain, &car);     // les murs, juste après la physique            
             accumulator -= DT;
         }
         skids_update(&skids, &car);

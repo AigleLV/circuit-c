@@ -198,3 +198,22 @@ void car_wheels(const Car *c, Vec2 out[4])
     out[3] = vec2_add(essieu_ar, demi_voie);
 }
 
+// Les 4 coins de la carrosserie : 0 = AV gauche, 1 = AV droit, 2 = AR gauche, 3 = AR droit
+void car_corners(const Car *c, Vec2 out[4])
+{
+    Vec2 avant  = vec2_from_angle(c->heading);
+    Vec2 droite = { -avant.y, avant.x };
+    Vec2 demi_l = vec2_scale(avant,  CAR_LENGTH / 2.0f);   // du centre au pare-chocs avant
+    Vec2 demi_w = vec2_scale(droite, CAR_WIDTH  / 2.0f);   // du centre au flanc droit
+
+    out[0] = vec2_sub(vec2_add(c->pos, demi_l), demi_w);   // avant gauche : on avance, puis on va à gauche
+    out[1] = vec2_add(vec2_add(c->pos, demi_l), demi_w);   // avant droit
+    out[2] = vec2_sub(vec2_sub(c->pos, demi_l), demi_w);   // arrière gauche
+    out[3] = vec2_add(vec2_sub(c->pos, demi_l), demi_w);   // arrière droit : on recule, puis on va à droite
+}
+
+
+
+
+
+

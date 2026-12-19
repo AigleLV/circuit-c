@@ -67,5 +67,6 @@ void  car_init(Car *c, Vec2 pos, float heading);
 void  car_update(Car *c, CarInput in, float dt);
 float car_forward_speed(const Car *c);   // vitesse vers l'avant (négative en marche arrière), m/s
 void  car_wheels(const Car *c, Vec2 out[4]);   // 0 = AV gauche, 1 = AV droite, 2 = AR gauche, 3 = AR droite
+void  car_corners(const Car *c, Vec2 out[4]);  // les 4 coins de la carrosserie, même ordre
 
 #endif
