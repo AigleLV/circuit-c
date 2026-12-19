@@ -7,6 +7,7 @@
 #include "render.h"
 #include "skid.h"
 #include "track.h"
+#include "terrain.h"
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
@@ -38,6 +39,14 @@ void mode_play_run(const char *circuit)
     if (!track_load(&track, circuit)) return;    // le message d'erreur est déjà affiché
     printf("Circuit %s : %.0f m\n", track.name, track.length);
 
+    Terrain terrain;
+    if (!terrain_build(&terrain, &track)) {
+        fprintf(stderr, "Erreur : plus de mémoire pour le terrain\n");
+        track_free(&track);
+        return;
+    }
+    printf("Terrain : %d x %d cases\n", terrain.w, terrain.h);
+
     Car car;
     place_on_grid(&car, &track);
     float zoom = 1.0f;
@@ -68,6 +77,7 @@ void mode_play_run(const char *circuit)
         accumulator += GetFrameTime();
         if (accumulator > 0.25f) accumulator = 0.25f;
         while (accumulator >= DT) {
+            terrain_sense(&terrain, &car);       // le sol sous les roues, juste avant la physique
             car_update(&car, input, DT);
             accumulator -= DT;
         }
@@ -93,4 +103,5 @@ void mode_play_run(const char *circuit)
     }
 
     track_free(&track);                            // on rend la mémoire du circuit
+    terrain_free(&terrain);
 }

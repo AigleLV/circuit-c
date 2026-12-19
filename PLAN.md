@@ -307,18 +307,18 @@ point -120    0
 sand   135    0  15  # bac à sable : x y rayon (étape 5)
 ```
 
-- [ ] Lire le fichier ligne par ligne (`fopen`, `fgets`, `sscanf`), ignorer les commentaires
-- [ ] Gérer les erreurs : fichier absent, ligne invalide (afficher le numéro de ligne !)
-- [ ] Tableau dynamique de points qui grandit avec `realloc`
-- [ ] Échantillonner la spline fermée → une polyligne fine (un point tous les ~1 m)
-- [ ] Pour chaque point : la tangente, la normale, et l'**abscisse curviligne** `s`
+- [x] Lire le fichier ligne par ligne (`fopen`, `fgets`, `sscanf`), ignorer les commentaires
+- [x] Gérer les erreurs : fichier absent, ligne invalide (afficher le numéro de ligne !)
+- [x] Tableau dynamique de points qui grandit avec `realloc`
+- [x] Échantillonner la spline fermée → une polyligne fine (un point tous les ~1 m)
+- [x] Pour chaque point : la tangente, la normale, et l'**abscisse curviligne** `s`
       (la distance parcourue depuis la ligne de départ — elle servira à mesurer la
       progression de l'IA)
-- [ ] Dessiner la piste : bords = centre ± normale × largeur/2
-- [ ] Ligne de départ, voiture placée sur la grille
-- [ ] Caméra qui suit la voiture (`Camera2D`), zoom à la molette
-- [ ] Créer 3 circuits : `ovale.txt`, `virages.txt`, `chicanes.txt`
-- [ ] Tout libérer proprement (`track_free`) et vérifier avec `make debug`
+- [x] Dessiner la piste : bords = centre ± normale × largeur/2
+- [x] Ligne de départ, voiture placée sur la grille
+- [x] Caméra qui suit la voiture (`Camera2D`), zoom à la molette
+- [x] Créer 3 circuits : `ovale.txt`, `virages.txt`, `chicanes.txt`
+- [x] Tout libérer proprement (`track_free`) et vérifier avec `make debug`
 
 **Notions :** fichiers texte, parsing robuste, `malloc` / `realloc` / `free`,
 fuites mémoire (AddressSanitizer), interpolation.

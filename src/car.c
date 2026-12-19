@@ -34,6 +34,9 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->fy_rear = 0.0f;
     c->sliding_front = false;
     c->sliding_rear = false;    
+    c->ground_grip_front = 1.0f;     // asphalte tant qu'on ne sait pas
+    c->ground_grip_rear  = 1.0f;
+    c->ground_resist     = 0.0f;
 
     // Caractéristiques de la voiture
     c->params.mass = 1200.0f;
@@ -95,7 +98,7 @@ void car_update(Car *c, CarInput in, float dt)
     float F_resist = -p->drag * v_long * fabsf(v_long);   // air + roulement : agit sur la caisse
     if (v_long > 0.0f) F_resist -= p->rolling;
     if (v_long < 0.0f) F_resist += p->rolling;
-
+    F_resist -= c->ground_resist * v_long;                 // herbe, sable : le sol freine 
 
     // ---- 4. Poids sur chaque essieu, avec transfert de charge ----
     float transfert     = p->mass * c->accel * p->cg_height / empattement;
@@ -118,8 +121,8 @@ void car_update(Car *c, CarInput in, float dt)
     float Fx_arriere = F_moteur * p->drive_rear          - F_frein * (1.0f - part_avant);
 
     // b) cercle de friction
-    float max_avant   = p->grip_front * poids_avant;
-    float max_arriere = p->grip_rear  * poids_arriere;
+    float max_avant   = p->grip_front * c->ground_grip_front * poids_avant;
+    float max_arriere = p->grip_rear  * c->ground_grip_rear  * poids_arriere;
     Fx_avant   = clampf(Fx_avant,   -max_avant,   max_avant);
     Fx_arriere = clampf(Fx_arriere, -max_arriere, max_arriere);
     float lat_max_avant   = sqrtf(fmaxf(max_avant   * max_avant   - Fx_avant   * Fx_avant,   0.0f));
@@ -180,5 +183,18 @@ void car_update(Car *c, CarInput in, float dt)
     c->pos      = vec2_add(c->pos, vec2_scale(c->vel, dt));
 }
 
+// Position des 4 roues : 0 = AV gauche, 1 = AV droite, 2 = AR gauche, 3 = AR droite
+void car_wheels(const Car *c, Vec2 out[4])
+{
+    Vec2 avant  = vec2_from_angle(c->heading);
+    Vec2 droite = { -avant.y, avant.x };
+    Vec2 essieu_av = vec2_add(c->pos, vec2_scale(avant, c->params.cg_to_front));
+    Vec2 essieu_ar = vec2_sub(c->pos, vec2_scale(avant, c->params.cg_to_rear));
+    Vec2 demi_voie = vec2_scale(droite, CAR_TRACK / 2.0f);
 
+    out[0] = vec2_sub(essieu_av, demi_voie);
+    out[1] = vec2_add(essieu_av, demi_voie);
+    out[2] = vec2_sub(essieu_ar, demi_voie);
+    out[3] = vec2_add(essieu_ar, demi_voie);
+}
 

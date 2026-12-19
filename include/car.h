@@ -7,6 +7,7 @@
 // Dimensions de la voiture (mètres)
 #define CAR_LENGTH 4.5f
 #define CAR_WIDTH  1.9f
+#define CAR_TRACK  1.6f   // voie : écart entre la roue gauche et la roue droite, m
 
 // Ce que le pilote demande (clavier aujourd'hui, IA plus tard)
 typedef struct {
@@ -57,10 +58,14 @@ typedef struct {
     float fx_rear,  fy_rear;    // forces du pneu arrière, N
     bool  sliding_front;        // le pneu avant glisse-t-il ? (pour les traces)
     bool  sliding_rear;    
+    float ground_grip_front;    // adhérence du sol sous l'essieu avant (1 = asphalte)
+    float ground_grip_rear;     // adhérence du sol sous l'essieu arrière
+    float ground_resist;        // résistance du sol, N par m/s de vitesse
 } Car;
 
 void  car_init(Car *c, Vec2 pos, float heading);
 void  car_update(Car *c, CarInput in, float dt);
 float car_forward_speed(const Car *c);   // vitesse vers l'avant (négative en marche arrière), m/s
+void  car_wheels(const Car *c, Vec2 out[4]);   // 0 = AV gauche, 1 = AV droite, 2 = AR gauche, 3 = AR droite
 
 #endif

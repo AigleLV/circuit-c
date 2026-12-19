@@ -30,4 +30,4 @@ point -132.0 -30.0
 point -110.0 -52.0
 point  -80  -60
 
-sand   150    0  12  # bac à sable : x y rayon (étape 5)
+sand 160 0 10 # bac à sable : x y rayon (étape 5)

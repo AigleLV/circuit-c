@@ -12,6 +12,13 @@ typedef struct {
     float s;         // distance depuis la ligne de départ, m
 } TrackPoint;
 
+#define TRACK_MAX_SAND 16      // nombre max de bacs à sable par circuit
+
+typedef struct {
+    Vec2  center;    // centre, m
+    float radius;    // rayon, m
+} SandZone;
+
 typedef struct {
     char        name[64];
     float       width;        // largeur de la piste, m
@@ -21,6 +28,8 @@ typedef struct {
     TrackPoint *pts;          // ligne centrale lissée (partie 4B)
     int         count;
     float       length;       // longueur d'un tour, m (partie 4B)
+    SandZone    sand[TRACK_MAX_SAND];   // bacs à sable (étape 5)
+    int         sand_count;
 } Track;
 
 bool track_load(Track *t, const char *path);   // false en cas d'erreur (message affiché)

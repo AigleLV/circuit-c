@@ -119,8 +119,9 @@ bool track_load(Track *t, const char *path)
             if (sscanf(ligne, "%*s %f %f", &x, &y) != 2) ok = false;
             else if (!push_ctrl(t, (Vec2){ x, y })) ok = false;
         } else if (strcmp(mot, "sand") == 0) {
-            if (sscanf(ligne, "%*s %f %f %f", &x, &y, &r) != 3) ok = false;
-            // les bacs à sable serviront à l'étape 5
+            if (sscanf(ligne, "%*s %f %f %f", &x, &y, &r) != 3 || r <= 0.0f) ok = false;
+            else if (t->sand_count == TRACK_MAX_SAND) ok = false;      // le tableau est déjà plein
+            else t->sand[t->sand_count++] = (SandZone){ { x, y }, r };
         } else {
             ok = false;                                // mot inconnu : c'est une erreur 
         }
