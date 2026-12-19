@@ -344,17 +344,17 @@ sous une roue est instantané.
 
 *(valeurs de départ, à régler en jouant)*
 
-- [ ] Grille allouée dynamiquement dans **un seul tableau 1D** : `cells[y * w + x]`
-- [ ] Distance point ↔ segment pour trouver la distance à la ligne centrale
-- [ ] `Surface terrain_at(const Terrain *t, Vec2 pos)` en O(1)
-- [ ] Surface lue **sous chaque roue** (4 roues, moyenne par essieu) : une voiture
+- [x] Grille allouée dynamiquement dans **un seul tableau 1D** : `cells[y * w + x]`
+- [x] Distance point ↔ segment pour trouver la distance à la ligne centrale
+- [x] `Surface terrain_at(const Terrain *t, Vec2 pos)` en O(1)
+- [x] Surface lue **sous chaque roue** (4 roues, moyenne par essieu) : une voiture
       à cheval sur l'herbe devient instable
-- [ ] μ et résistance au roulement dépendent de la surface
-- [ ] Bacs à sable déclarés dans le fichier du circuit
-- [ ] Murs : collision des 4 coins de la voiture avec le bord du terrain (rebond amorti)
-- [ ] Dessin du terrain **une seule fois** dans une `RenderTexture2D`, puis réaffiché
+- [x] μ et résistance au roulement dépendent de la surface
+- [x] Bacs à sable déclarés dans le fichier du circuit
+- [x] Murs : collision des 4 coins de la voiture avec le bord du terrain (rebond amorti)
+- [x] Dessin du terrain **une seule fois** dans une `RenderTexture2D`, puis réaffiché
       chaque image (beaucoup plus rapide que redessiner chaque case)
-- [ ] Bonus : projections d'herbe et de sable (particules)
+- [x] Bonus : projections d'herbe et de sable (particules)
 
 **Notions :** tableaux 2D aplatis, géométrie (distance point-segment), précalcul vs calcul
 à la volée, performance.

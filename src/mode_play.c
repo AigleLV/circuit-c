@@ -46,6 +46,7 @@ void mode_play_run(const char *circuit)
         return;
     }
     printf("Terrain : %d x %d cases\n", terrain.w, terrain.h);
+    render_terrain_init(&terrain, &track);       // le décor, dessiné une seule fois
 
     Car car;
     place_on_grid(&car, &track);
@@ -88,7 +89,7 @@ void mode_play_run(const char *circuit)
         BeginDrawing();
             ClearBackground(DARKGREEN);            // l'herbe
             render_begin_world(&car, zoom);        // ce qui suit bouge avec la caméra
-                render_track(&track);              // la piste, en premier (tout en dessous)
+                render_terrain();                  // herbe, sable, vibreurs, piste, murs : une seule image
                 render_skids(&skids);              // au sol : avant la voiture
                 render_car(&car);
                 if (debug) {
@@ -103,6 +104,7 @@ void mode_play_run(const char *circuit)
         EndDrawing();
     }
 
-    track_free(&track);                            // on rend la mémoire du circuit
+    render_terrain_free();
     terrain_free(&terrain);
+    track_free(&track);
 }

@@ -61,6 +61,72 @@ void render_track(const Track *t)
     DrawLineEx(bord(d, demi, -1.0f), bord(d, demi, +1.0f), 8.0f, RAYWHITE);
 }
 
+// ---- Terrain ----
+#define CURB_STRIPE 2.0f   // longueur d'une rayure de vibreur, m
+
+// Un vibreur : une bande entre les distances d0 et d1 de la ligne centrale (négatif = à gauche),
+// rouge et blanc en alternance tous les CURB_STRIPE mètres
+static void draw_curb(const Track *t, float d0, float d1)
+{
+    for (int i = 0; i < t->count; i++) {
+        const TrackPoint *a = &t->pts[i];
+        const TrackPoint *b = &t->pts[(i + 1) % t->count];
+        Vector2 ag = bord(a, d0, 1.0f), ad = bord(a, d1, 1.0f);
+        Vector2 bg = bord(b, d0, 1.0f), bd = bord(b, d1, 1.0f);
+        Color c = (int)(a->s / CURB_STRIPE) % 2 == 0 ? RED : RAYWHITE;                                   // RED ou RAYWHITE, selon a->s
+        DrawTriangle(ag, ad, bd, c);
+        DrawTriangle(ag, bd, bg, c);
+    }
+}
+
+static RenderTexture2D sol;        // l'image du terrain, dans la mémoire de la carte graphique
+static Vector2         sol_coin;   // où la poser dans le monde : son coin haut-gauche, en pixels
+
+void render_terrain_init(const Terrain *t, const Track *tr)
+{
+    float largeur = t->w * TERRAIN_CELL * PIXELS_PER_METER;   // taille de l'image, en pixels
+    float hauteur = t->h * TERRAIN_CELL * PIXELS_PER_METER;
+    sol      = LoadRenderTexture( (int)largeur, (int)hauteur );                   // ⚠️ elle veut des int
+    sol_coin = to_screen(t->origin);
+
+    Camera2D cam = { 0 };
+    cam.target = sol_coin;                       // le coin du terrain (dans le monde)…
+    cam.offset = (Vector2){ 0.0f, 0.0f };   // … va dans le coin de l'image
+    cam.zoom   = 1.0f;
+
+    BeginTextureMode(sol);                  // à partir d'ici, on dessine DANS l'image
+        ClearBackground(DARKGREEN);         // 1. l'herbe partout
+        BeginMode2D(cam);
+            for (int k = 0; k < tr->sand_count; k++) {                              // 2. le sable
+                DrawCircleV(to_screen(tr->sand[k].center), tr->sand[k].radius * PIXELS_PER_METER, BEIGE);      // rayon en PIXELS
+            }
+            float demi = tr->width / 2.0f;
+            draw_curb(tr, -demi - CURB_WIDTH, -demi);                               // 3. vibreur gauche
+            draw_curb(tr, demi, demi + CURB_WIDTH);                                                //    vibreur droit
+            render_track(tr);                                                       // 4. la piste
+
+            float mur = ceilf(WALL_WIDTH / TERRAIN_CELL) * TERRAIN_CELL * PIXELS_PER_METER;   // 5. les murs
+            DrawRectangleV(sol_coin, (Vector2){ largeur, mur }, GRAY);                         // haut
+            DrawRectangleV((Vector2){ sol_coin.x, sol_coin.y + hauteur - mur }, (Vector2){ largeur, mur }, GRAY);   // bas
+            DrawRectangleV(sol_coin, (Vector2){ mur, hauteur }, GRAY);                         // gauche
+            DrawRectangleV((Vector2){ sol_coin.x + largeur - mur, sol_coin.y }, (Vector2){ mur, hauteur }, GRAY);   // droite
+        EndMode2D();
+    EndTextureMode();                       // fin : on dessine de nouveau à l'écran
+}
+
+void render_terrain(void)
+{
+    // Piège : OpenGL range les images de rendu la tête en bas.
+    // Une hauteur NÉGATIVE dans le rectangle source la remet à l'endroit.
+    Rectangle source = { 0.0f, 0.0f, (float)sol.texture.width, -(float)sol.texture.height };
+    DrawTextureRec(sol.texture, source, sol_coin, WHITE);
+}
+
+void render_terrain_free(void)
+{
+    UnloadRenderTexture(sol);
+}
+
 void render_skids(const Skids *s)
 {
     for (int i = 0; i < s->count; i++) {
