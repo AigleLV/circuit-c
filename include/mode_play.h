@@ -1,6 +1,33 @@
 #ifndef MODE_PLAY_H
 #define MODE_PLAY_H
 
-void mode_play_run(const char *circuit);   // chemin du fichier circuit
+#include <stdbool.h>
+#include "car.h"
+#include "skid.h"
+#include "track.h"
+#include "terrain.h"
+#include "race.h"
+
+#define PLAY_LAPS 3   // une course = 3 tours
+
+// Tout ce qu'il faut pour une course : avant, c'étaient les variables locales de mode_play_run
+typedef struct {
+    Track    track;
+    Terrain  terrain;
+    Car      car;
+    Race     race;
+    Skids    skids;
+    CarInput input;         // les commandes de la dernière image (pour le HUD)
+    float    zoom;
+    float    accumulator;
+    bool     show_hud;
+    bool     debug;
+} Play;
+
+bool play_start(Play *p, const char *circuit);   // charge le circuit, voiture sur la grille ; false si erreur
+void play_restart(Play *p);                       // voiture sur la grille, chrono et traces à zéro
+bool play_update(Play *p);                        // une image de jeu ; true quand la course est finie
+void play_draw(const Play *p);                    // la piste, la voiture, les panneaux
+void play_free(Play *p);                          // rend la mémoire du circuit
 
 #endif

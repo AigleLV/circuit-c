@@ -12,6 +12,7 @@
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
+// Fonction qui regarde les touche
 static CarInput read_keyboard(void)
 {
     CarInput in = { 0 };   // tout à zéro
@@ -21,7 +22,6 @@ static CarInput read_keyboard(void)
     if (IsKeyDown(KEY_LEFT))  in.steer   -= 1.0f;
     if (IsKeyDown(KEY_RIGHT)) in.steer   += 1.0f;
     in.handbrake = IsKeyDown(KEY_SPACE);
-
     return in;
 }
 
@@ -33,98 +33,84 @@ static void place_on_grid(Car *car, const Track *t)
     float cap = atan2f(depart->tangent.y, depart->tangent.x);              // l'angle de la tangente
     car_init(car, pos, cap);
 }
-
-void mode_play_run(const char *circuit)
+bool play_start(Play *p, const char *circuit)
 {
-    Track track;
-    if (!track_load(&track, circuit)) return;    // le message d'erreur est déjà affiché
-    printf("Circuit %s : %.0f m\n", track.name, track.length);
-
-    Terrain terrain;
-    if (!terrain_build(&terrain, &track)) {
+    if (!track_load(&p->track, circuit)) return false;      // le message d'erreur est déjà affiché
+    if (!terrain_build(&p->terrain, &p->track)) {
         fprintf(stderr, "Erreur : plus de mémoire pour le terrain\n");
-        track_free(&track);
-        return;
+        track_free(&p->track);           // ce qui a déjà réussi doit être libéré
+        return false;
     }
-    printf("Terrain : %d x %d cases\n", terrain.w, terrain.h);
-    render_terrain_init(&terrain, &track);       // le décor, dessiné une seule fois
+    render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
+    printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
 
-    Car car;
-    place_on_grid(&car, &track);
-    Race race;
-    race_init(&race, &track, &car);
-    printf("%d checkpoints\n", race.cp_count);
-    float zoom = 1.0f;
-
-    static Skids skids;          // static : en dehors de la pile
-    skids_init(&skids);
-
-    float accumulator = 0.0f;
-    bool  show_hud    = true;
-    bool  debug       = false;
-
-    while (!WindowShouldClose())
-    {
-        // 1. Entrées
-        CarInput input = read_keyboard();
-
-        if (IsKeyPressed(KEY_TAB)) show_hud = !show_hud;
-        if (IsKeyPressed(KEY_A))   debug    = !debug;        // A en QWERTY = touche Q en AZERTY
-        if (IsKeyPressed(KEY_R)) {                           // R : retour sur la ligne de départ
-            place_on_grid(&car, &track);
-            skids_init(&skids);                              // effacer les traces de pneus
-            race_init(&race, &track, &car);                  // chrono remis à zéro            
-        }
-        zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
-        if (zoom < 0.2f) zoom = 0.2f;                        // garder zoom entre 0.2 et 3
-        if (zoom > 3.0f) zoom = 3.0f;
-
-        // 2. Physique, toujours par pas de DT
-        accumulator += GetFrameTime();
-        if (accumulator > 0.25f) accumulator = 0.25f;
-        while (accumulator >= DT) {
-            terrain_sense(&terrain, &car);       // le sol sous les roues, juste avant la physique
-            car_update(&car, input, DT);
-            terrain_collide(&terrain, &car);     // les murs, juste après la physique  
-            if (race_update(&race, &track, &terrain, &car, DT)) {   // un tour vient de finir
-                char dernier[16], meilleur[16];
-                format_time(race.last_lap, dernier, sizeof dernier);
-                format_time(race.best_lap, meilleur, sizeof meilleur);
-                printf("Tour %d : %s%s   meilleur : %s\n", race.laps, dernier,
-                       race.last_valid ? "" : " (invalide)", race.best_lap > 0.0f ? meilleur : "aucun");
-            }
-            accumulator -= DT;
-        }
-        skids_update(&skids, &car);
-
-        // 3. Dessin
-        BeginDrawing();
-            ClearBackground(DARKGREEN);            // l'herbe
-            render_begin_world(&car, zoom);        // ce qui suit bouge avec la caméra
-                render_terrain();                  // herbe, sable, vibreurs, piste, murs : une seule image
-                render_skids(&skids);              // au sol : avant la voiture
-                render_car(&car);
-                if (debug) {
-                    render_track_debug(&track);
-                    render_car_debug(&car);
-                    render_race_debug(&track, &race);
-                }
-            render_end_world();                    // ce qui suit reste fixe à l'écran
-            render_race_hud(&race);                // le chrono : toujours affiché
-            
-            if (show_hud) {
-                render_hud(&car, input);
-                render_telemetry(&car);
-            }
-        EndDrawing();
-    }
-
-    render_terrain_free();
-    terrain_free(&terrain);
-    track_free(&track);
+    p->zoom     = 1.0f;
+    p->show_hud = false;      // le HUD technique : TAB pour l'afficher
+    p->debug    = false;
+    play_restart(p);
+    return true;
 }
 
+void play_restart(Play *p)
+{
+    place_on_grid(&p->car, &p->track);
+    race_init(&p->race, &p->track, &p->car);
+    skids_init(&p->skids);
+    p->accumulator = 0.0f;
+}
 
+bool play_update(Play *p)
+{
+    // 1. Entrées
+    p->input = read_keyboard();
+    if (IsKeyPressed(KEY_TAB)) p->show_hud = !p->show_hud;
+    if (IsKeyPressed(KEY_A))   p->debug    = !p->debug;     // A en QWERTY = touche Q en AZERTY
+    if (IsKeyPressed(KEY_R))   play_restart(p);             // R : on recommence la course
+    p->zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
+    if (p->zoom < 0.2f) p->zoom = 0.2f;
+    if (p->zoom > 3.0f) p->zoom = 3.0f;
 
+    // 2. Physique, toujours par pas de DT
+    bool fini = false;
+    p->accumulator += GetFrameTime();
+    if (p->accumulator > 0.25f) p->accumulator = 0.25f;
+    while (p->accumulator >= DT && !fini) {
+        terrain_sense(&p->terrain, &p->car);
+        car_update(&p->car, p->input, DT);
+        terrain_collide(&p->terrain, &p->car);
+        if (race_update(&p->race, &p->track, &p->terrain, &p->car, DT)
+            && p->race.laps == PLAY_LAPS) {
+            fini = true;                                     // le dernier tour vient de finir
+        }
+        p->accumulator -= DT;
+    }
+    skids_update(&p->skids, &p->car);
+    return fini;
+}
 
+void play_draw(const Play *p)
+{
+    ClearBackground(DARKGREEN);                  // l'herbe
+    render_begin_world(&p->car, p->zoom);        // ce qui suit bouge avec la caméra
+        render_terrain();
+        render_skids(&p->skids);
+        render_car(&p->car);
+        if (p->debug) {
+            render_track_debug(&p->track);
+            render_car_debug(&p->car);
+            render_race_debug(&p->track, &p->race);
+        }
+    render_end_world();                          // ce qui suit reste fixe à l'écran
+    render_race_hud(&p->race);
+    if (p->show_hud) {
+        render_hud(&p->car, p->input);
+        render_telemetry(&p->car);
+    }
+}
 
+void play_free(Play *p)
+{
+    render_terrain_free();                       // la texture du sol (créée en dernier)
+    terrain_free(&p->terrain);                   // la grille du terrain
+    track_free(&p->track);                       // les points de la piste (chargés en premier)
+}

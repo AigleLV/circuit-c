@@ -80,6 +80,11 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
                 if (r->valid && (r->best_lap == 0.0f || r->lap_time < r->best_lap)) {      // valide, et meilleur que le record (ou 1er record)
                     r->best_lap = r->lap_time;
                 }
+                if (r->laps < RACE_MAX_LAPS) {    // garder ce tour, s'il reste de la place
+                    r->lap_times[r->laps] = r->lap_time;
+                    r->lap_valid[r->laps] = r->valid;
+                }
+
                 r->laps++;
                 fini = true;
             }

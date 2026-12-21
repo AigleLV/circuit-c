@@ -177,6 +177,65 @@ void render_telemetry(const Car *c)
                          c->load_rear, c->params.grip_rear, c->sliding_rear, "AR");
 }
 
+// ---- Menus et écrans ----
+void render_menu(const Menu *m, int y)
+{
+    const int cx = GetScreenWidth() / 2.0f;           // le milieu de l'écran
+    if (m->titre[0] != '\0') {                            // un titre ? ("" commence par le caractère de fin)
+        DrawText(m->titre, cx - MeasureText(m->titre, 60) / 2, y, 60, RAYWHITE);
+        y += 100;
+    }
+    for (int i = 0; i < m->n; i++) {
+        const char *txt = m->choix[i];
+        Color c = RAYWHITE;
+        if (m->bientot[i]) {                              // pas encore disponible
+            txt = TextFormat("%s (bientôt)", txt);
+            c   = GRAY;
+        }
+        if (i == m->sel) {                                // le choix sélectionné
+            txt = TextFormat("> %s <", txt);
+            if (!m->bientot[i]) c = YELLOW;
+        }
+        DrawText(txt, cx - MeasureText(txt, 30) / 2, y, 30, c);
+        y += 45;
+    }
+    const char *aide = "Haut / Bas : choisir     Entrée : valider     Échap : retour";
+    DrawText(aide, cx - MeasureText(aide, 20) / 2, GetScreenHeight() - 40, 20, GRAY);
+}
+
+void render_dim(void)
+{
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.6f));
+}
+
+void render_results(const Race *r, const char *circuit, int n)
+{
+    const int cx = GetScreenWidth() / 2;
+    int y = 170;
+    char buf[16];
+
+    const char *titre = TextFormat("ARRIVÉE - %s", circuit);
+    DrawText(titre, cx - MeasureText(titre, 50) / 2, y, 50, RAYWHITE);
+    y += 90;
+
+    float total = 0.0f;
+    for (int i = 0; i < n; i++) {
+        total += r->lap_times[i];                                              // ajouter ce tour au total
+        format_time(r->lap_times[i], buf, sizeof buf);
+        Color c = RAYWHITE;
+        if (!r->lap_valid[i])                    c = RED;      // invalide
+        else if (r->lap_times[i] == r->best_lap) c = PURPLE;   // le meilleur tour
+        DrawText(TextFormat("Tour %d", i + 1), cx - 160, y, 30, c);
+        DrawText(buf, cx, y, 30, c);
+        if (!r->lap_valid[i]) DrawText("invalide", cx + 150, y + 6, 20, RED);
+        y += 40;
+    }
+    format_time(total, buf, sizeof buf);
+    DrawText("Total", cx - 160, y + 10, 30, YELLOW);
+    DrawText(buf, cx, y + 10, 30, YELLOW);
+}
+
+
 // ---- Panneau de course : en haut au milieu de l'écran ----
 #define PANEL_W 420   // largeur du panneau, pixels
 #define PANEL_H 140   // hauteur
@@ -312,3 +371,8 @@ void render_track_debug(const Track *t)
         DrawText(TextFormat("%d", i + 1), (int)p.x + 8, (int)p.y - 10, 20, YELLOW);
     }
 }
+
+
+
+
+
