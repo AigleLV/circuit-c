@@ -61,6 +61,17 @@ void render_track(const Track *t)
     DrawLineEx(bord(d, demi, -1.0f), bord(d, demi, +1.0f), 8.0f, RAYWHITE);
 }
 
+// Les portes des checkpoints : la prochaine en jaune, les autres en bleu clair
+void render_race_debug(const Track *t, const Race *r)
+{
+    float demi = t->width / 2.0f + RACE_GATE_MARGIN;
+    for (int k = 0; k < r->cp_count; k++) {
+        const TrackPoint *g = &t->pts[r->cp[k]];
+        Color c = (k == r->next) ? YELLOW : Fade(SKYBLUE, 0.6f);
+        DrawLineEx(bord(g, demi, -1.0f), bord(g, demi, +1.0f), (k == r->next) ? 6.0f : 3.0f, c);
+    }
+}
+
 // ---- Terrain ----
 #define CURB_STRIPE 2.0f   // longueur d'une rayure de vibreur, m
 

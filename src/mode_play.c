@@ -8,6 +8,7 @@
 #include "skid.h"
 #include "track.h"
 #include "terrain.h"
+#include "race.h"
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
@@ -50,6 +51,9 @@ void mode_play_run(const char *circuit)
 
     Car car;
     place_on_grid(&car, &track);
+    Race race;
+    race_init(&race, &track, &car);
+    printf("%d checkpoints\n", race.cp_count);
     float zoom = 1.0f;
 
     static Skids skids;          // static : en dehors de la pile
@@ -69,6 +73,7 @@ void mode_play_run(const char *circuit)
         if (IsKeyPressed(KEY_R)) {                           // R : retour sur la ligne de départ
             place_on_grid(&car, &track);
             skids_init(&skids);                              // effacer les traces de pneus
+            race_init(&race, &track, &car);                  // chrono remis à zéro            
         }
         zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
         if (zoom < 0.2f) zoom = 0.2f;                        // garder zoom entre 0.2 et 3
@@ -80,7 +85,14 @@ void mode_play_run(const char *circuit)
         while (accumulator >= DT) {
             terrain_sense(&terrain, &car);       // le sol sous les roues, juste avant la physique
             car_update(&car, input, DT);
-            terrain_collide(&terrain, &car);     // les murs, juste après la physique            
+            terrain_collide(&terrain, &car);     // les murs, juste après la physique  
+            if (race_update(&race, &track, &terrain, &car, DT)) {   // un tour vient de finir
+                char dernier[16], meilleur[16];
+                format_time(race.last_lap, dernier, sizeof dernier);
+                format_time(race.best_lap, meilleur, sizeof meilleur);
+                printf("Tour %d : %s%s   meilleur : %s\n", race.laps, dernier,
+                       race.last_valid ? "" : " (invalide)", race.best_lap > 0.0f ? meilleur : "aucun");
+            }
             accumulator -= DT;
         }
         skids_update(&skids, &car);
@@ -95,6 +107,7 @@ void mode_play_run(const char *circuit)
                 if (debug) {
                     render_track_debug(&track);
                     render_car_debug(&car);
+                    render_race_debug(&track, &race);
                 }
             render_end_world();                    // ce qui suit reste fixe à l'écran
             if (show_hud) {
