@@ -16,6 +16,7 @@ void render_skids(const Skids *s);
 
 void render_hud(const Car *c, CarInput in);
 void render_car(const Car *c);
+void render_race_hud(const Race *r);                           // le panneau de course, en haut au milieu
 
 void render_car_debug(const Car *c);
 void render_track_debug(const Track *t);

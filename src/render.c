@@ -1,5 +1,7 @@
-#include "raylib.h"
 #include <math.h>
+#include <stdio.h>
+#include "raylib.h"
+
 #include "render.h"
 #include "skid.h"
 
@@ -173,6 +175,73 @@ void render_telemetry(const Car *c)
                          c->load_front, c->params.grip_front, c->sliding_front, "AV");
     draw_friction_circle(x0 + 3 * r + 30, 15 + r, r, c->fx_rear, c->fy_rear,
                          c->load_rear, c->params.grip_rear, c->sliding_rear, "AR");
+}
+
+// ---- Panneau de course : en haut au milieu de l'écran ----
+#define PANEL_W 420   // largeur du panneau, pixels
+#define PANEL_H 140   // hauteur
+
+// Un temps "1:05.432", ou des tirets s'il n'y en a pas encore (t = 0)
+static void time_text(float t, char *buf, int size)
+{
+    if (t > 0.0f) format_time(t, buf, size);
+    else          snprintf(buf, size, "-:--.---");
+}
+
+void render_race_hud(const Race *r)
+{
+    const int x = (GetScreenWidth() - PANEL_W) / 2;   // centré horizontalement
+    int y = 5;
+    char buf[16];
+
+    DrawRectangle(x, y, PANEL_W, PANEL_H, Fade(BLACK, 0.5f));
+
+    // 1. Numéro du tour à gauche, chrono en gros à droite
+    DrawText(TextFormat("TOUR %d", r->laps + 1), x + 10, y + 10, 20, LIGHTGRAY);
+    if (r->started && !r->valid) DrawText("INVALIDE", x + 10, y + 32, 20, RED);
+    format_time(r->lap_time, buf, sizeof buf);
+    int w = MeasureText(buf, 40);                     // largeur du texte en pixels
+    DrawText(buf, x + PANEL_W - 10 - w, y + 8, 40, r->valid ? RAYWHITE : RED);   // aligné à droite
+    y += 58;
+
+    // 2. Dernier tour (rouge s'il était invalide, violet si c'est le record) et meilleur tour
+    time_text(r->last_lap, buf, sizeof buf);
+    Color c = LIGHTGRAY;
+    if (r->last_lap > 0.0f && !r->last_valid) c = RED;
+    if (r->last_lap > 0.0f && r->last_lap == r->best_lap) c = PURPLE;
+    DrawText(TextFormat("Dernier  %s", buf), x + 10, y, 20, c);
+    time_text(r->best_lap, buf, sizeof buf);
+    const char *meilleur = TextFormat("Meilleur  %s", buf);
+    DrawText(meilleur, x + PANEL_W - 10 - MeasureText(meilleur, 20), y, 20, RAYWHITE);
+    y += 28;
+
+    // 3. Les 3 secteurs : violet = record, orange = plus lent, gris = en cours ou pas de temps
+    const int gap = 6;                                                          // espace entre 2 cases
+    const int bw  = (PANEL_W - 20 - (RACE_SECTORS - 1) * gap) / RACE_SECTORS;   // largeur d'une case
+    for (int k = 0; k < RACE_SECTORS; k++) {
+        int  bx       = x + 10 + k * (bw + gap);
+        bool en_cours = r->started && k == r->sector;
+        bool ancien   = r->started && k > r->sector;      // ce temps date du tour précédent
+        float t;
+        Color fond;
+        if (en_cours) {
+            t    = r->lap_time - r->sector_start;          // le chrono du secteur, en direct
+            fond = DARKGRAY;
+        } else {
+            t    = r->sector_time[k];
+            fond = (t == 0.0f) ? DARKGRAY : (r->sector_best[k] ? VIOLET : ORANGE);
+        }
+        Color texte = RAYWHITE;
+        if (ancien) {                                 // tour précédent : en plus sombre
+            fond  = ColorBrightness(fond, -0.6f);
+            texte = LIGHTGRAY;
+        }
+        DrawRectangle(bx, y, bw, 40, fond);
+        if (en_cours) DrawRectangleLines(bx, y, bw, 40, RAYWHITE);
+        DrawText(TextFormat("S%d", k + 1), bx + 6, y + 4, 10, texte);
+        const char *txt = (t > 0.0f) ? TextFormat("%.3f", t) : "-.---";
+        DrawText(txt, bx + (bw - MeasureText(txt, 20)) / 2, y + 12, 20, texte);
+    }
 }
 
 void render_hud(const Car *c, CarInput in)

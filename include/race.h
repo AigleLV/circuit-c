@@ -9,6 +9,7 @@
 #define RACE_CP_SPACING  40.0f   // un checkpoint tous les ~40 m
 #define RACE_MAX_CP      64      // nombre max de checkpoints
 #define RACE_GATE_MARGIN 3.0f    // une porte déborde de 3 m de chaque côté de la piste
+#define RACE_SECTORS     3       // le tour est coupé en 3 secteurs
 
 typedef struct {
     int   cp[RACE_MAX_CP];   // les portes : indices dans track->pts (cp[0] = 0 = ligne de départ)
@@ -22,6 +23,12 @@ typedef struct {
     float last_lap;          // dernier tour terminé, s (0 = aucun)
     bool  last_valid;        // ce dernier tour était-il valide ?
     float best_lap;          // meilleur tour VALIDE, s (0 = aucun)
+    
+    int   sector;                      // secteur en cours : 0, 1 ou 2
+    float sector_start;                // valeur de lap_time au début du secteur en cours, s
+    float sector_time[RACE_SECTORS];   // dernier temps de chaque secteur, s (0 = jamais fini)
+    bool  sector_best[RACE_SECTORS];   // ce dernier temps a-t-il battu le record du secteur ?
+    float best_sector[RACE_SECTORS];   // record de chaque secteur, s (0 = aucun)
 } Race;
 
 void race_init(Race *r, const Track *t, const Car *car);

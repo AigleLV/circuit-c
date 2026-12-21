@@ -110,6 +110,8 @@ void mode_play_run(const char *circuit)
                     render_race_debug(&track, &race);
                 }
             render_end_world();                    // ce qui suit reste fixe à l'écran
+            render_race_hud(&race);                // le chrono : toujours affiché
+            
             if (show_hud) {
                 render_hud(&car, input);
                 render_telemetry(&car);
@@ -121,3 +123,8 @@ void mode_play_run(const char *circuit)
     terrain_free(&terrain);
     track_free(&track);
 }
+
+
+
+
+

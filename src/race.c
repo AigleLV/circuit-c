@@ -32,6 +32,12 @@ static bool crosses(const TrackPoint *g, float demi, Vec2 a, Vec2 b)
     return fabsf(vec2_dot(vec2_sub(p, g->pos), g->normal)) <= demi; // dans la largeur de la porte ?
 }
 
+// La porte qui termine le secteur k : au 1/3 du tour, aux 2/3, puis la ligne (porte 0)
+static int sector_end(const Race *r, int k)
+{
+    return (k + 1) * r->cp_count / RACE_SECTORS % r->cp_count;
+}
+
 static bool on_track(Surface s)
 {
     return s == SURF_ASPHALT || s == SURF_CURB;           // l'asphalte ou un vibreur
@@ -54,6 +60,19 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
     // 2. On ne regarde que la PROCHAINE porte : impossible d'en sauter une
     const TrackPoint *g = &t->pts[r->cp[r->next]];
     if (crosses(g, t->width / 2.0f + RACE_GATE_MARGIN, r->prev_pos, car->pos)) {
+
+        // Fin du secteur en cours ? (AVANT la remise à zéro du chrono, juste en dessous)
+        if (r->started && r->next == sector_end(r, r->sector)) {
+            int   k     = r->sector;
+            float temps = r->lap_time - r->sector_start;          // durée du secteur
+            r->sector_time[k] = temps;
+            r->sector_best[k] = r->valid && (r->best_sector[k] == 0.0f || temps < r->best_sector[k]);
+            if (r->sector_best[k]) r->best_sector[k] = temps;
+            r->sector_start = r->lap_time;                        // le secteur suivant commence maintenant
+            r->sector       = (k + 1) % RACE_SECTORS;                                // secteur suivant (après le 3e : le 1er)
+        }
+
+
         if (r->next == 0) {                       // la ligne d'arrivée
             if (r->started) {                     // fin d'un tour
                 r->last_lap   = r->lap_time;
@@ -66,6 +85,7 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
             }
             r->started  = true;                   // départ, ou début du tour suivant
             r->lap_time = 0.0f;
+            r->sector_start = 0.0f;               // le chrono repart de 0 : le 1er secteur aussi
             r->valid    = true;
         }
         r->next = (r->next + 1) % r->cp_count;                        // la porte suivante (après la dernière : la 0)
