@@ -1,7 +1,10 @@
+#include <stdio.h>     // snprintf
+#include "records.h"
 #include <stddef.h>    // NULL
 #include "raylib.h"
 #include "mode_play.h"
 #include "render.h"
+
 
 // Les écrans du jeu : on est toujours dans UN seul de ces états
 typedef enum {
@@ -17,6 +20,7 @@ typedef enum {
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
 static const char *CIRCUITS[4] = { "circuits/ovale.txt", "circuits/virages.txt", "circuits/chicanes.txt", NULL };
+static const char *NOMS[3] = { "Ovale", "Virages", "Chicanes" };   // les mêmes noms que dans les fichiers (name)
 static const char *VOITURES[3] = { "voitures/gt.txt", "voitures/drift.txt", "voitures/rallye.txt" };
 
 static Menu menu_principal = {
@@ -44,6 +48,22 @@ static void load_vitrine(void)
     }
 }
 
+static Records records;   // les meilleurs temps, lus au démarrage
+
+// Réécrit les lignes du menu des circuits : le nom, et le record de la voiture v s'il y en a un
+static void update_circuit_menu(int v)
+{
+    static char lignes[3][64];               // static : le menu garde l'adresse de ces textes
+    for (int i = 0; i < 3; i++) {
+        float record = records_get(&records, NOMS[i], vitrine[v].params.name);
+        char  temps[16];
+        format_time(record, temps, sizeof temps);
+        if (record > 0.0f) snprintf(lignes[i], sizeof lignes[i], "%s   %s", NOMS[i], temps);
+        else               snprintf(lignes[i], sizeof lignes[i], "%s", NOMS[i]);
+        menu_circuits.choix[i] = lignes[i];
+    }
+}
+
 // Flèches haut/bas : bouger la sélection (en boucle). Renvoie le choix validé par Entrée, ou -1
 static int menu_input(Menu *m)
 {
@@ -58,6 +78,9 @@ int main(int argc, char **argv)
     InitWindow(1280, 720, "CIRCUIT");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);                     // Échap ne ferme plus la fenêtre : c'est la touche pause
+
+    records_load(&records, RECORDS_FILE);
+    load_vitrine();                           // pour connaître les noms des voitures
 
     Etat etat   = ETAT_MENU;
     bool charge = false;                 // un circuit est-il chargé dans play ?
@@ -90,7 +113,7 @@ int main(int argc, char **argv)
         } break;
 
         case ETAT_COURSE:
-            if (play_update(&play) == true) {                                                      // la course est finie
+            if (play_update(&play, &records) == true) {                     // la course est finie
                 menu_resultats.sel = 0;
                 etat = ETAT_RESULTATS;
             }
@@ -116,9 +139,10 @@ int main(int argc, char **argv)
             play_draw(&play);
             render_dim();
             render_results(&play.race, play.track.name, PLAY_LAPS);
+            render_record(records_get(&records, play.track.name, play.car.params.name), play.new_record, 435);
             render_menu(&menu_resultats, 470);
             if (c == 0) { play_restart(&play); etat = ETAT_COURSE; }                             // Recommencer
-            if (c == 1) { play_free(&play); charge = false; etat = ETAT_CHOIX_CIRCUIT; }         // Changer de circuit
+            if (c == 1) { play_free(&play); charge = false; update_circuit_menu(voiture); etat = ETAT_CHOIX_CIRCUIT; }         // Changer de circuit
             if (c == 2) { play_free(&play); charge = false; etat = ETAT_MENU; }                  // Menu principal
         } break;
 
@@ -131,7 +155,7 @@ int main(int argc, char **argv)
                 v->heading += 0.8f * GetFrameTime();         // elle tourne doucement
                 render_car_preview(v, GetScreenWidth() / 2, 530, 5.0f);
             }
-            if (c >= 0 && c < 3) { voiture = c; etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
+            if (c >= 0 && c < 3) { voiture = c; update_circuit_menu(c); etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
             if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
         } break;        
 

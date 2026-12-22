@@ -269,6 +269,14 @@ void render_results(const Race *r, const char *circuit, int n)
     DrawText(buf, cx, y + 10, 30, YELLOW);
 }
 
+void render_record(float record, bool nouveau, int y)
+{
+    if (record <= 0.0f) return;                           // aucun record
+    char buf[16];
+    format_time(record, buf, sizeof buf);
+    const char *txt = TextFormat(nouveau ? "NOUVEAU RECORD : %s !" : "Record : %s", buf);
+    DrawText(txt, (GetScreenWidth() - MeasureText(txt, 20)) / 2, y, 20, nouveau ? GOLD : LIGHTGRAY);
+}
 
 // ---- Panneau de course : en haut au milieu de l'écran ----
 #define PANEL_W 420   // largeur du panneau, pixels

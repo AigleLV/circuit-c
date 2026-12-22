@@ -7,6 +7,7 @@
 #include "track.h"
 #include "terrain.h"
 #include "race.h"
+#include "records.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
 #define PARKING_W 300.0f   // taille du parking, m
@@ -25,12 +26,13 @@ typedef struct {
     float    accumulator;
     bool     show_hud;
     bool     debug;
+    bool     new_record;    // un record a été battu pendant cette course
     bool     libre;         // true : le parking, sans circuit ni chrono    
 } Play;
 
 bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur
 void play_restart(Play *p);                       // voiture sur la grille, chrono et traces à zéro
-bool play_update(Play *p);                        // une image de jeu ; true quand la course est finie
+bool play_update(Play *p, Records *rs);           // une image de jeu ; true quand la course est finie
 void play_draw(const Play *p);                    // la piste, la voiture, les panneaux
 void play_free(Play *p);                          // rend la mémoire du circuit
 

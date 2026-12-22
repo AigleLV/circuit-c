@@ -21,7 +21,7 @@ typedef struct {
 void render_menu(const Menu *m, int y);                          // un menu centré, à partir de la hauteur y
 void render_dim(void);                                           // assombrit tout l'écran (pause, résultats)
 void render_results(const Race *r, const char *circuit, int n);  // les temps des n tours de la course
-
+void render_record(float record, bool nouveau, int y);           // le record, centré à la hauteur y
 
 void render_begin_world(const Car *suivie, float zoom);   // la caméra suit la voiture
 void render_end_world(void);

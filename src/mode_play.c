@@ -9,6 +9,7 @@
 #include "track.h"
 #include "terrain.h"
 #include "race.h"
+#include "records.h"
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
@@ -73,9 +74,10 @@ void play_restart(Play *p)
     if (!p->libre) race_init(&p->race, &p->track, &p->car);
     skids_init(&p->skids);
     p->accumulator = 0.0f;
+    p->new_record  = false;
 }
 
-bool play_update(Play *p)
+bool play_update(Play *p, Records *rs)
 {
     // 1. Entrées
     p->input = read_keyboard();
@@ -94,9 +96,12 @@ bool play_update(Play *p)
         terrain_sense(&p->terrain, &p->car);
         car_update(&p->car, p->input, DT);
         terrain_collide(&p->terrain, &p->car);
-        if (!p->libre && race_update(&p->race, &p->track, &p->terrain, &p->car, DT)
-            && p->race.laps == PLAY_LAPS) {
-            fini = true;                                     // le dernier tour vient de finir
+        if (!p->libre && race_update(&p->race, &p->track, &p->terrain, &p->car, DT)) {   // un tour vient de finir
+            if (p->race.last_valid && records_update(rs, p->track.name, p->car.params.name, p->race.last_lap)) {
+                p->new_record = true;
+                records_save(rs, RECORDS_FILE);              // tout de suite : rien n'est perdu
+            }
+            if (p->race.laps == PLAY_LAPS) fini = true;      // c'était le dernier tour
         }
         p->accumulator -= DT;
     }
