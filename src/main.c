@@ -19,9 +19,28 @@ typedef enum {
 
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
-static const char *CIRCUITS[4] = { "circuits/ovale.txt", "circuits/virages.txt", "circuits/chicanes.txt", NULL };
-static const char *NOMS[3] = { "Ovale", "Virages", "Chicanes" };   // les mêmes noms que dans les fichiers (name)
-static const char *VOITURES[3] = { "voitures/gt.txt", "voitures/drift.txt", "voitures/rallye.txt" };
+static const char *CIRCUITS[] = { 
+    "circuits/ovale.txt", 
+    "circuits/virages.txt", 
+    "circuits/chicanes.txt" 
+};
+
+static const char *VOITURES[] = { 
+    "voitures/gt.txt", 
+    "voitures/drift.txt", 
+    "voitures/rallye.txt", 
+    "voitures/f1.txt" 
+};
+
+#define NB_CIRCUITS ((int)(sizeof CIRCUITS / sizeof CIRCUITS[0]))
+#define NB_VOITURES ((int)(sizeof VOITURES / sizeof VOITURES[0]))
+
+// Refuse de compiler si le menu déborde (+2 : Parking et Retour, +1 : Retour)
+_Static_assert(NB_CIRCUITS + 2 <= MENU_MAX, "trop de circuits : augmenter MENU_MAX");
+_Static_assert(NB_VOITURES + 1 <= MENU_MAX, "trop de voitures : augmenter MENU_MAX");
+
+static char noms[NB_CIRCUITS][64];   // lus dans les fichiers (name)
+
 
 static Menu menu_principal = {
     .titre   = "CIRCUIT",
@@ -29,23 +48,35 @@ static Menu menu_principal = {
     .bientot = { [1] = true, [2] = true },        // l'IA arrive aux étapes 9 à 11
     .n       = 4,
 };
-static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE", .choix = { "", "", "", "Retour" }, .n = 4 };   // les noms viennent des fichiers
-static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT", .choix = { "Ovale", "Virages", "Chicanes", "Parking (entraînement)", "Retour" }, .n = 5 };
+static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE" };   // rempli par load_vitrine
+static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT" };      // rempli par update_circuit_menu
 static Menu menu_pause     = { .titre = "PAUSE", .choix = { "Reprendre", "Recommencer", "Menu principal" }, .n = 3 };
 static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer de circuit", "Menu principal" }, .n = 3 };
 
 static Play play;   // static : une course est grosse (traces de pneus), on la garde hors de la pile
 
-static Car vitrine[3];   // les voitures montrées dans le menu
+static Car vitrine[NB_VOITURES];  // les voitures montrées dans le menu
 
-// Lit les 3 voitures et met leurs noms dans le menu
+static void load_noms(void)
+{
+    for (int i = 0; i < NB_CIRCUITS; i++) {
+        Track t;
+        bool ok = track_load(&t, CIRCUITS[i]);
+        snprintf(noms[i], sizeof noms[i], "%s", ok ? t.name : "(erreur)");
+        if (ok) track_free(&t);
+    }
+}
+
+// Lit les voitures et met leurs noms dans le menu
 static void load_vitrine(void)
 {
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < NB_VOITURES; i++) {
         car_init(&vitrine[i], (Vec2){ 0.0f, 0.0f }, 0.0f);
-        car_params_load(&vitrine[i].params, VOITURES[i]);            // les réglages de la voiture i
-        menu_voitures.choix[i] = vitrine[i].params.name;      // son nom
+        car_params_load(&vitrine[i].params, VOITURES[i]);   // les réglages de la voiture i
+        menu_voitures.choix[i] = vitrine[i].params.name;    // son nom
     }
+    menu_voitures.choix[NB_VOITURES] = "Retour";            // après la boucle
+    menu_voitures.n = NB_VOITURES + 1;
 }
 
 static Records records;   // les meilleurs temps, lus au démarrage
@@ -53,15 +84,18 @@ static Records records;   // les meilleurs temps, lus au démarrage
 // Réécrit les lignes du menu des circuits : le nom, et le record de la voiture v s'il y en a un
 static void update_circuit_menu(int v)
 {
-    static char lignes[3][64];               // static : le menu garde l'adresse de ces textes
-    for (int i = 0; i < 3; i++) {
-        float record = records_get(&records, NOMS[i], vitrine[v].params.name);
+    static char lignes[NB_CIRCUITS][96];     // static : le menu garde l'adresse de ces textes
+    for (int i = 0; i < NB_CIRCUITS; i++) {
+        float record = records_get(&records, noms[i], vitrine[v].params.name);
         char  temps[16];
         format_time(record, temps, sizeof temps);
-        if (record > 0.0f) snprintf(lignes[i], sizeof lignes[i], "%s   %s", NOMS[i], temps);
-        else               snprintf(lignes[i], sizeof lignes[i], "%s", NOMS[i]);
+        if (record > 0.0f) snprintf(lignes[i], sizeof lignes[i], "%s   %s", noms[i], temps);
+        else               snprintf(lignes[i], sizeof lignes[i], "%s", noms[i]);
         menu_circuits.choix[i] = lignes[i];
     }
+    menu_circuits.choix[NB_CIRCUITS]     = "Parking (entraînement)";
+    menu_circuits.choix[NB_CIRCUITS + 1] = "Retour";
+    menu_circuits.n = NB_CIRCUITS + 2;
 }
 
 // Flèches haut/bas : bouger la sélection (en boucle). Renvoie le choix validé par Entrée, ou -1
@@ -80,7 +114,8 @@ int main(int argc, char **argv)
     SetExitKey(KEY_NULL);                     // Échap ne ferme plus la fenêtre : c'est la touche pause
 
     records_load(&records, RECORDS_FILE);
-    load_vitrine();                           // pour connaître les noms des voitures
+    load_noms();       // les noms des circuits
+    load_vitrine();
 
     Etat etat   = ETAT_MENU;
     bool charge = false;                 // un circuit est-il chargé dans play ?
@@ -105,11 +140,12 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_circuits);
             ClearBackground(FOND_MENU);
             render_menu(&menu_circuits, 150);
-            if (c >= 0 && c < 4) {                                          // un des 3 circuits
-                charge = play_start(&play, CIRCUITS[c], VOITURES[voiture]);        // le charger
+            if (c >= 0 && c <= NB_CIRCUITS) {                    // un circuit, ou le parking
+                const char *chemin = (c < NB_CIRCUITS) ? CIRCUITS[c] : NULL;   // NULL = parking
+                charge = play_start(&play, chemin, VOITURES[voiture]);
                 if (charge) etat = ETAT_COURSE;
             }
-            if (c == 4 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;       // Retour
+            if (c == NB_CIRCUITS + 1 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;   // Retour
         } break;
 
         case ETAT_COURSE:
@@ -150,13 +186,13 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_voitures);
             ClearBackground(FOND_MENU);
             render_menu(&menu_voitures, 100);
-            if (menu_voitures.sel < 3) {                                  // pas sur « Retour » : on montre la voiture
+            if (menu_voitures.sel < NB_VOITURES) {                                  // pas sur « Retour » : on montre la voiture
                 Car *v = &vitrine[menu_voitures.sel];
                 v->heading += 0.8f * GetFrameTime();         // elle tourne doucement
                 render_car_preview(v, GetScreenWidth() / 2, 530, 5.0f);
             }
-            if (c >= 0 && c < 3) { voiture = c; update_circuit_menu(c); etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
-            if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
+            if (c >= 0 && c < NB_VOITURES) { voiture = c; update_circuit_menu(c); etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
+            if (c == NB_VOITURES|| IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
         } break;        
 
         case ETAT_QUITTER:

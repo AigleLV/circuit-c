@@ -1,0 +1,35 @@
+name             F1
+color            130 141 255     # carrosserie : rouge vert bleu, de 0 à 255
+stripe           245 245 245     # bande
+
+# F1 2026. [R] = chiffre du règlement, [C] = calculé, [E] = estimé (les équipes ne publient pas ces valeurs)
+
+# Masse et dimensions
+mass             768      # kg, minimum avec pilote et pneus, sans essence [R]
+inertia          1100     # résistance à la rotation, kg.m2 [E]
+cg_to_front      1.84     # empattement 3.40 m [R], 46 % du poids à l'avant [E]
+cg_to_rear       1.56
+cg_height        0.3      # hauteur du centre de gravité, m [E]
+
+# Moteur et freins
+engine_force     8000     # N : 750 kW (400 thermique + 350 électrique) à 338 km/h [C]
+brake_force      18000    # N : environ 2.4 g, la limite des pneus [C]
+reverse_force    3000     # N [E]
+max_reverse      5        # m/s [E]
+drive_rear       1        # propulsion [R]
+
+# Résistances
+drag             0.87     # air : réglé pour environ 338 km/h en pointe [C]
+rolling          300      # roulement, N [E]
+
+# Direction
+max_steer        0.4      # braquage max, rad [E]
+steer_speed      3        # vitesse du volant, rad/s [E]
+steer_ref_speed  14       # à cette vitesse, le braquage max est divisé par 2, m/s [E]
+
+# Pneus : l'appui aérodynamique n'existe pas dans le jeu, il est inclus ici (moyenne vers 120 km/h) [E]
+grip_front       2.4      # adhérence avant (1 = asphalte sec)
+grip_rear        2.85     # plus haute que l'avant : évite le tête-à-queue à grande vitesse
+cornering_front  110000   # rigidité avant, N/rad
+cornering_rear   130000   # rigidité arrière, N/rad
+handbrake_grip   0.8      # adhérence d'un pneu bloqué
