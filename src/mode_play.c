@@ -56,7 +56,9 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
         render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
         printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
     }
-
+    
+    p->ghost.count = 0;         // nouveau circuit ou nouvelle voiture : pas encore de fantôme
+    p->ghost.time  = 0.0f;
     p->voiture  = voiture;
     p->zoom     = 1.0f;
     p->show_hud = p->libre;     // affiché d'office au parking, TAB sinon
@@ -101,8 +103,13 @@ bool play_update(Play *p, Records *rs)
                 p->new_record = true;
                 records_save(rs, RECORDS_FILE);              // tout de suite : rien n'est perdu
             }
+            if (p->race.last_valid && (p->ghost.time == 0.0f || p->race.last_lap < p->ghost.time)) {   // 1er tour valide, ou meilleur
+                p->trace.time = p->race.last_lap;
+                p->ghost      = p->trace;            // copie tout le tour d'un coup
+            }
             if (p->race.laps == PLAY_LAPS) fini = true;      // c'était le dernier tour
         }
+        if (!p->libre) ghost_record(&p->trace, p->race.lap_time, &p->car);   // APRÈS race_update
         p->accumulator -= DT;
     }
     skids_update(&p->skids, &p->car);
@@ -115,6 +122,15 @@ void play_draw(const Play *p)
     render_begin_world(&p->car, p->zoom);        // ce qui suit bouge avec la caméra
         render_terrain();
         render_skids(&p->skids);
+        Vec2  pos;
+        float cap;
+        if (!p->libre && p->race.started && ghost_at(&p->ghost, p->race.lap_time, &pos, &cap)) {
+            Car fantome     = p->car;                // la même voiture…
+            fantome.pos     = pos;                   // … à la place du fantôme
+            fantome.heading = cap;
+            render_ghost(&fantome);
+        }
+
         render_car(&p->car);
         if (p->debug) {
             render_car_debug(&p->car);

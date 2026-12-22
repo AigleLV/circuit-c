@@ -8,6 +8,7 @@
 #include "terrain.h"
 #include "race.h"
 #include "records.h"
+#include "ghost.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
 #define PARKING_W 300.0f   // taille du parking, m
@@ -20,6 +21,8 @@ typedef struct {
     Car      car;
     Race     race;
     Skids    skids;
+    Ghost    trace;         // le tour en cours, en train de s'enregistrer
+    Ghost    ghost;         // le meilleur tour : c'est lui qu'on rejoue    
     CarInput input;         // les commandes de la dernière image (pour le HUD)
     const char *voiture;    // le fichier de la voiture choisie    
     float    zoom;

@@ -421,6 +421,15 @@ void render_car(const Car *c)
     draw_part(c,  2.1f,  0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
 }
 
+void render_ghost(const Car *c)
+{
+    const CarParams *p = &c->params;
+    Color caisse = { p->color[0], p->color[1], p->color[2], 90 };    // 4e valeur : 0 = invisible, 255 = opaque
+    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 90 };
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
+}
+
 void render_car_debug(const Car *c)
 {
     // Vecteur vitesse

@@ -372,7 +372,7 @@ sous une roue est instantané.
 - [x] **Machine à états** pour les écrans :
       `MENU → CHOIX_CIRCUIT → COURSE ⇄ PAUSE → RÉSULTATS`
 - [x] Menu principal : « Jouer » / « Entraîner l'IA » / « Regarder l'IA » / « Quitter »
-- [ ] Meilleurs temps sauvegardés dans un fichier
+- [x] Meilleurs temps sauvegardés dans un fichier
 - [ ] **Fantôme** : enregistrer la trajectoire du meilleur tour et la rejouer en transparence
 - [x] Dossier `voitures/` : un fichier par voiture (nom, couleurs, réglages), choix dans le menu
 
