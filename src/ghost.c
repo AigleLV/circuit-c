@@ -1,4 +1,5 @@
 #include "ghost.h"
+#include <stdio.h>
 
 void ghost_record(Ghost *g, float t, const Car *c)
 {
@@ -26,3 +27,47 @@ bool ghost_at(const Ghost *g, float t, Vec2 *pos, float *heading)
     *heading = a->heading + (b->heading - a->heading) * k;
     return true;
 }
+
+// Le fichier : une 1re ligne "temps nombre_de_points", puis une ligne "t x y orientation" par point
+bool ghost_save(const Ghost *g, const char *path)
+{
+    FILE *f = fopen(path, "w");
+    if (f == NULL) {
+        fprintf(stderr, "Erreur : impossible d'écrire %s\n", path);
+        return false;
+    }
+    fprintf(f, "%.9g %d\n", g->time, g->count);
+    for (int i = 0; i < g->count; i++) {
+        const GhostPoint *q = &g->pts[i];
+        fprintf(f, "%.4f %.4f %.4f %.4f\n", q->t, q->pos.x, q->pos.y, q->heading);
+    }
+    return fclose(f) == 0;
+}
+
+void ghost_load(Ghost *g, const char *path)
+{
+    g->count = 0;                                // pas de fantôme, tant que tout n'est pas lu
+    g->time  = 0.0f;
+    FILE *f = fopen(path, "r");
+    if (f == NULL) return;                       // pas encore de fantôme ici avec cette voiture
+
+    float temps = 0.0f;
+    int   n     = 0;
+    bool  ok    = fscanf(f, "%f %d", &temps, &n) == 2 && temps > 0.0f && n >= 2 && n <= GHOST_MAX;
+    for (int i = 0; ok && i < n; i++) {
+        GhostPoint *q = &g->pts[i];
+        ok = fscanf(f, "%f %f %f %f", &q->t, &q->pos.x, &q->pos.y, &q->heading) == 4;
+        if (i > 0 && q->t <= g->pts[i - 1].t) ok = false;    // le temps doit avancer
+    }
+    fclose(f);
+
+    if (!ok) {
+        fprintf(stderr, "Erreur : %s est abîmé, fantôme ignoré\n", path);
+        return;
+    }
+    g->count = n;                                // tout est bon : le fantôme existe
+    g->time  = temps;
+}
+
+
+

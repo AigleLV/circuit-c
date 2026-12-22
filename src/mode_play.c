@@ -35,6 +35,12 @@ static void place_on_grid(Car *car, const Track *t)
     car_init(car, pos, cap);
 }
 
+// Le fichier du fantôme de ce circuit avec cette voiture : "fantomes/Ovale_GT.txt"
+static void ghost_path(const Play *p, char *buf, int size)
+{
+    snprintf(buf, size, "%s/%s_%s.txt", GHOST_DIR, p->track.name, p->car.params.name);
+}
+
 bool play_start(Play *p, const char *circuit, const char *voiture)
 {
     p->libre = (circuit == NULL);                           // pas de circuit : le parking
@@ -57,13 +63,16 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
         printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
     }
     
-    p->ghost.count = 0;         // nouveau circuit ou nouvelle voiture : pas encore de fantôme
-    p->ghost.time  = 0.0f;
     p->voiture  = voiture;
     p->zoom     = 1.0f;
     p->show_hud = p->libre;     // affiché d'office au parking, TAB sinon
     p->debug    = false;
     play_restart(p);
+    if (!p->libre) {
+        char path[128];
+        ghost_path(p, path, sizeof path);        // APRÈS play_restart, qui lit le nom de la voiture
+        ghost_load(&p->ghost, path);
+    }
     return true;
 }
 
@@ -106,6 +115,10 @@ bool play_update(Play *p, Records *rs)
             if (p->race.last_valid && (p->ghost.time == 0.0f || p->race.last_lap < p->ghost.time)) {   // 1er tour valide, ou meilleur
                 p->trace.time = p->race.last_lap;
                 p->ghost      = p->trace;            // copie tout le tour d'un coup
+                char path[128];
+                ghost_path(p, path, sizeof path);
+                MakeDirectory(GHOST_DIR);            // raylib : crée le dossier s'il n'existe pas
+                ghost_save(&p->ghost, path);
             }
             if (p->race.laps == PLAY_LAPS) fini = true;      // c'était le dernier tour
         }

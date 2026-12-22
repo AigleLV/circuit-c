@@ -373,7 +373,7 @@ sous une roue est instantané.
       `MENU → CHOIX_CIRCUIT → COURSE ⇄ PAUSE → RÉSULTATS`
 - [x] Menu principal : « Jouer » / « Entraîner l'IA » / « Regarder l'IA » / « Quitter »
 - [x] Meilleurs temps sauvegardés dans un fichier
-- [ ] **Fantôme** : enregistrer la trajectoire du meilleur tour et la rejouer en transparence
+- [x] **Fantôme** : enregistrer la trajectoire du meilleur tour et la rejouer en transparence
 - [x] Dossier `voitures/` : un fichier par voiture (nom, couleurs, réglages), choix dans le menu
 
 **Notions :** machine à états (`enum` + `switch`), organisation d'un gros programme,
