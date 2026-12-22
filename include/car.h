@@ -18,6 +18,10 @@ typedef struct {
 } CarInput;
 
 typedef struct {
+    char  name[32];         // nom de la voiture
+    int   color[3];         // couleur de la carrosserie : rouge, vert, bleu (0 à 255)
+    int   stripe[3];        // couleur de la bande
+    
     float mass;             // kg
     float cg_to_front;      // centre de gravité → essieu avant, m
     float cg_to_rear;       // centre de gravité → essieu arrière, m
@@ -64,6 +68,7 @@ typedef struct {
 } Car;
 
 void  car_init(Car *c, Vec2 pos, float heading);
+bool  car_params_load(CarParams *p, const char *path);   // lit une voiture ; false (et p inchangé) si erreur
 void  car_update(Car *c, CarInput in, float dt);
 float car_forward_speed(const Car *c);   // vitesse vers l'avant (négative en marche arrière), m/s
 void  car_wheels(const Car *c, Vec2 out[4]);   // 0 = AV gauche, 1 = AV droite, 2 = AR gauche, 3 = AR droite

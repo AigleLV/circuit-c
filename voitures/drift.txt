@@ -1,0 +1,36 @@
+name             Drift
+color            255 140 0       # orange
+stripe           30 30 30        # noir
+
+steer_speed      3.5
+
+
+# Masse et dimensions
+mass             1200     # kg
+inertia          1800     # résistance à la rotation, kg.m2
+cg_to_front      1.2      # centre de gravité -> essieu avant, m
+cg_to_rear       1.4      # centre de gravité -> essieu arrière, m
+cg_height        0.5      # hauteur du centre de gravité, m
+
+# Moteur et freins
+engine_force     8500     # N
+brake_force      12000    # N
+reverse_force    4000     # N
+max_reverse      5        # m/s
+drive_rear       0.75            # les 3/4 du moteur à l'arrière
+
+# Résistances
+drag             3.1      # air
+rolling          1200     # roulement, N
+
+# Direction
+max_steer        0.7      # braque plus, et plus vite, pour rattraper la glisse
+steer_speed      3.5
+steer_ref_speed  8        # à cette vitesse, le braquage max est divisé par 2, m/s
+
+# Pneus
+grip_front       1.0      # adhérence avant (1 = asphalte sec)
+grip_rear        1.15
+cornering_front  60000    # rigidité avant, N/rad
+cornering_rear   60000    # rigidité arrière, N/rad
+handbrake_grip   0.8      # adhérence d'un pneu bloqué

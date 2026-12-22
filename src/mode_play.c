@@ -33,7 +33,8 @@ static void place_on_grid(Car *car, const Track *t)
     float cap = atan2f(depart->tangent.y, depart->tangent.x);              // l'angle de la tangente
     car_init(car, pos, cap);
 }
-bool play_start(Play *p, const char *circuit)
+
+bool play_start(Play *p, const char *circuit, const char *voiture)
 {
     if (!track_load(&p->track, circuit)) return false;      // le message d'erreur est déjà affiché
     if (!terrain_build(&p->terrain, &p->track)) {
@@ -44,6 +45,7 @@ bool play_start(Play *p, const char *circuit)
     render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
     printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
 
+    p->voiture = voiture;
     p->zoom     = 1.0f;
     p->show_hud = false;      // le HUD technique : TAB pour l'afficher
     p->debug    = false;
@@ -54,6 +56,7 @@ bool play_start(Play *p, const char *circuit)
 void play_restart(Play *p)
 {
     place_on_grid(&p->car, &p->track);
+    car_params_load(&p->car.params, p->voiture);   // APRÈS car_init, qui remet les valeurs par défaut    
     race_init(&p->race, &p->track, &p->car);
     skids_init(&p->skids);
     p->accumulator = 0.0f;
@@ -114,3 +117,7 @@ void play_free(Play *p)
     terrain_free(&p->terrain);                   // la grille du terrain
     track_free(&p->track);                       // les points de la piste (chargés en premier)
 }
+
+
+
+

@@ -18,13 +18,14 @@ typedef struct {
     Race     race;
     Skids    skids;
     CarInput input;         // les commandes de la dernière image (pour le HUD)
+    const char *voiture;    // le fichier de la voiture choisie    
     float    zoom;
     float    accumulator;
     bool     show_hud;
     bool     debug;
 } Play;
 
-bool play_start(Play *p, const char *circuit);   // charge le circuit, voiture sur la grille ; false si erreur
+bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur
 void play_restart(Play *p);                       // voiture sur la grille, chrono et traces à zéro
 bool play_update(Play *p);                        // une image de jeu ; true quand la course est finie
 void play_draw(const Play *p);                    // la piste, la voiture, les panneaux

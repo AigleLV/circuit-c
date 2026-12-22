@@ -6,6 +6,7 @@
 typedef enum {
     ETAT_MENU,            // menu principal
     ETAT_CHOIX_CIRCUIT,   // liste des circuits
+    ETAT_CHOIX_VOITURE,   // choix de la voiture
     ETAT_COURSE,          // on roule
     ETAT_PAUSE,           // course figée, menu par-dessus
     ETAT_RESULTATS,       // course finie : les temps
@@ -15,6 +16,7 @@ typedef enum {
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
 static const char *CIRCUITS[3] = { "circuits/ovale.txt", "circuits/virages.txt", "circuits/chicanes.txt" };
+static const char *VOITURES[3] = { "voitures/gt.txt", "voitures/drift.txt", "voitures/rallye.txt" };
 
 static Menu menu_principal = {
     .titre   = "CIRCUIT",
@@ -22,11 +24,24 @@ static Menu menu_principal = {
     .bientot = { [1] = true, [2] = true },        // l'IA arrive aux étapes 9 à 11
     .n       = 4,
 };
+static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE", .choix = { "", "", "", "Retour" }, .n = 4 };   // les noms viennent des fichiers
 static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT", .choix = { "Ovale", "Virages", "Chicanes", "Retour" }, .n = 4 };
 static Menu menu_pause     = { .titre = "PAUSE", .choix = { "Reprendre", "Recommencer", "Menu principal" }, .n = 3 };
 static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer de circuit", "Menu principal" }, .n = 3 };
 
 static Play play;   // static : une course est grosse (traces de pneus), on la garde hors de la pile
+
+static Car vitrine[3];   // les voitures montrées dans le menu
+
+// Lit les 3 voitures et met leurs noms dans le menu
+static void load_vitrine(void)
+{
+    for (int i = 0; i < 3; i++) {
+        car_init(&vitrine[i], (Vec2){ 0.0f, 0.0f }, 0.0f);
+        car_params_load(&vitrine[i].params, VOITURES[i]);            // les réglages de la voiture i
+        menu_voitures.choix[i] = vitrine[i].params.name;      // son nom
+    }
+}
 
 // Flèches haut/bas : bouger la sélection (en boucle). Renvoie le choix validé par Entrée, ou -1
 static int menu_input(Menu *m)
@@ -45,8 +60,9 @@ int main(int argc, char **argv)
 
     Etat etat   = ETAT_MENU;
     bool charge = false;                 // un circuit est-il chargé dans play ?
+    int  voiture = 0;                    // la voiture choisie    
     if (argc > 1) {                      // ./bin/circuit circuits/ovale.txt : directement en course
-        charge = play_start(&play, argv[1]);
+        charge = play_start(&play, argv[1], VOITURES[voiture]);
         if (charge) etat = ETAT_COURSE;
     }
 
@@ -57,7 +73,7 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_principal);
             ClearBackground(FOND_MENU);
             render_menu(&menu_principal, 150);
-            if (c == 0) etat = ETAT_CHOIX_CIRCUIT;                                         // Jouer
+            if (c == 0) { load_vitrine(); etat = ETAT_CHOIX_VOITURE; }               // Jouer                                   // Jouer
             if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_QUITTER;             // Quitter
         } break;
 
@@ -66,10 +82,10 @@ int main(int argc, char **argv)
             ClearBackground(FOND_MENU);
             render_menu(&menu_circuits, 150);
             if (c >= 0 && c < 3) {                                          // un des 3 circuits
-                charge = play_start(&play, CIRCUITS[c]);                                               // le charger
+                charge = play_start(&play, CIRCUITS[c], VOITURES[voiture]);        // le charger
                 if (charge) etat = ETAT_COURSE;
             }
-            if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;       // Retour
+            if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;       // Retour
         } break;
 
         case ETAT_COURSE:
@@ -104,6 +120,19 @@ int main(int argc, char **argv)
             if (c == 1) { play_free(&play); charge = false; etat = ETAT_CHOIX_CIRCUIT; }         // Changer de circuit
             if (c == 2) { play_free(&play); charge = false; etat = ETAT_MENU; }                  // Menu principal
         } break;
+
+        case ETAT_CHOIX_VOITURE: {
+            int c = menu_input(&menu_voitures);
+            ClearBackground(FOND_MENU);
+            render_menu(&menu_voitures, 100);
+            if (menu_voitures.sel < 3) {                                  // pas sur « Retour » : on montre la voiture
+                Car *v = &vitrine[menu_voitures.sel];
+                v->heading += 0.8f * GetFrameTime();         // elle tourne doucement
+                render_car_preview(v, GetScreenWidth() / 2, 530, 5.0f);
+            }
+            if (c >= 0 && c < 3) { voiture = c; etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
+            if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
+        } break;        
 
         case ETAT_QUITTER:
             break;

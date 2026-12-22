@@ -365,16 +365,16 @@ sous une roue est instantané.
 
 **Objectif :** un vrai jeu : menu, choix du circuit, tours chronométrés, meilleurs temps sauvegardés.
 
-- [ ] **Checkpoints** le long de la piste : un tour ne compte que si on les passe tous
+- [x] **Checkpoints** le long de la piste : un tour ne compte que si on les passe tous
       dans l'ordre (pas de raccourci)
-- [ ] Chrono du tour en cours, meilleur tour, temps par secteur
-- [ ] Tour invalidé si les 4 roues quittent la piste (option)
-- [ ] **Machine à états** pour les écrans :
+- [x] Chrono du tour en cours, meilleur tour, temps par secteur
+- [x] Tour invalidé si les 4 roues quittent la piste (option)
+- [x] **Machine à états** pour les écrans :
       `MENU → CHOIX_CIRCUIT → COURSE ⇄ PAUSE → RÉSULTATS`
-- [ ] Menu principal : « Jouer » / « Entraîner l'IA » / « Regarder l'IA » / « Quitter »
+- [x] Menu principal : « Jouer » / « Entraîner l'IA » / « Regarder l'IA » / « Quitter »
 - [ ] Meilleurs temps sauvegardés dans un fichier
 - [ ] **Fantôme** : enregistrer la trajectoire du meilleur tour et la rejouer en transparence
-- [ ] Réglages de la voiture lus depuis un fichier (`car.txt`) pour tester sans recompiler
+- [x] Dossier `voitures/` : un fichier par voiture (nom, couleurs, réglages), choix dans le menu
 
 **Notions :** machine à états (`enum` + `switch`), organisation d'un gros programme,
 sauvegarde / chargement de données.

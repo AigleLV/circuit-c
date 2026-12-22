@@ -30,6 +30,8 @@ void render_track(const Track *t);
 void render_telemetry(const Car *c);
 void render_skids(const Skids *s);
 
+void render_car_preview(const Car *c, int x, int y, float zoom);   // la voiture au point (x, y) de l'écran
+
 void render_hud(const Car *c, CarInput in);
 void render_car(const Car *c);
 void render_race_hud(const Race *r);                           // le panneau de course, en haut au milieu

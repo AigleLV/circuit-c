@@ -330,17 +330,53 @@ void render_hud(const Car *c, CarInput in)
     DrawFPS(x, y);
 }
 
+// Un rectangle posé sur la voiture. (x, y) = son centre, en mètres depuis le centre de la voiture :
+// x vers l'avant, y vers la droite. angle = rotation en plus de celle de la voiture (roues avant)
+static void draw_part(const Car *c, float x, float y, float longueur, float largeur, float angle, Color couleur)
+{
+    Vec2 avant  = vec2_from_angle(c->heading);
+    Vec2 droite = { -avant.y, avant.x };
+    Vec2 centre = vec2_add(c->pos, vec2_add(vec2_scale(avant, x), vec2_scale(droite, y)));     // x mètres vers l'avant, y vers la droite
+    Vector2   p = to_screen(centre);
+    Rectangle r = { p.x, p.y, longueur * PIXELS_PER_METER, largeur * PIXELS_PER_METER };
+    Vector2   pivot = { r.width / 2.0f, r.height / 2.0f };   // on tourne autour du centre du rectangle
+    DrawRectanglePro(r, pivot, (c->heading + angle) * RAD2DEG, couleur);
+}
+
+void render_car_preview(const Car *c, int x, int y, float zoom)
+{
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ (float)x, (float)y };
+    cam.target = to_screen(c->pos);
+    cam.zoom   = zoom;
+    BeginMode2D(cam);
+        render_car(c);
+    EndMode2D();
+}
+
 void render_car(const Car *c)
 {
-    Rectangle rect = {
-        c->pos.x * PIXELS_PER_METER,      // où placer le pivot à l'écran
-        c->pos.y * PIXELS_PER_METER,
-        CAR_LENGTH * PIXELS_PER_METER,    // longueur (le long de x quand heading = 0)
-        CAR_WIDTH  * PIXELS_PER_METER     // largeur
-    };
-    Vector2 origin = { rect.width / 2.0f, rect.height / 2.0f };   // pivot = centre
+    const CarParams *p = &c->params;
+    Color caisse = { p->color[0], p->color[1], p->color[2], 255 };
+    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 255 }; // pareil, avec stripe
+    Color vitre  = { 25, 35, 50, 255 };
+    float voie   = CAR_TRACK / 2.0f;
 
-    DrawRectanglePro(rect, origin, c->heading * RAD2DEG, RED);
+    // 1. Les roues, dessous : elles dépassent un peu. Celles de devant tournent avec le volant
+    draw_part(c,  p->cg_to_front, -voie, 0.8f, 0.3f, c->steer, BLACK);
+    draw_part(c,  p->cg_to_front,  voie, 0.8f, 0.3f, c->steer, BLACK);
+    draw_part(c, -p->cg_to_rear,  -voie, 0.8f, 0.3f, 0.0f, BLACK);
+    draw_part(c, -p->cg_to_rear,   voie, 0.8f, 0.3f, 0.0f, BLACK);
+
+    // 2. La carrosserie, puis la bande sur toute la longueur
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
+
+    // 3. Pare-brise, lunette arrière, phares
+    draw_part(c,  0.5f, 0.0f, 0.7f, 1.3f, 0.0f, vitre);
+    draw_part(c, -1.4f, 0.0f, 0.4f, 1.2f, 0.0f, vitre);
+    draw_part(c,  2.1f, -0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
+    draw_part(c,  2.1f,  0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
 }
 
 void render_car_debug(const Car *c)

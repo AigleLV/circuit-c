@@ -1,5 +1,7 @@
 #include <math.h>
 #include "car.h"
+#include <stdio.h>
+#include <string.h>
 
 // ---- Conventions de signes ----
 // Écran : x vers la droite, y vers le BAS.
@@ -39,6 +41,10 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->ground_resist     = 0.0f;
 
     // Caractéristiques de la voiture
+    strcpy(c->params.name, "Voiture");
+    c->params.color[0]  = 230; c->params.color[1]  = 41;  c->params.color[2]  = 55;    // rouge
+    c->params.stripe[0] = 245; c->params.stripe[1] = 245; c->params.stripe[2] = 245;   // blanc
+
     c->params.mass = 1200.0f;
     c->params.cg_to_front = 1.2f;
     c->params.cg_to_rear = 1.4f;
@@ -59,6 +65,83 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->params.cg_height = 0.5f;
     c->params.drive_rear = 0.5f;
     c->params.handbrake_grip = 0.8f;
+}
+
+// Un réglage du fichier : son nom, et l'adresse du champ où ranger la valeur
+typedef struct {
+    const char *nom;
+    float      *champ;
+} Reglage;
+
+// Lit "mot rouge vert bleu" ; false s'il manque un nombre ou s'il n'est pas entre 0 et 255
+static bool read_color(const char *ligne, int rgb[3])
+{
+    if (sscanf(ligne, "%*s %d %d %d", &rgb[0], &rgb[1], &rgb[2]) != 3) return false;
+    for (int i = 0; i < 3; i++) {
+        if (rgb[i] < 0 || rgb[i] > 255) return false;         // hors de 0..255
+    }
+    return true;
+}
+
+bool car_params_load(CarParams *p, const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (f == NULL) {
+        fprintf(stderr, "Erreur : impossible d'ouvrir %s\n", path);
+        return false;
+    }
+
+    CarParams lu = *p;                          // une copie : p ne change que si TOUT est bon
+    const Reglage reglages[] = {
+        { "mass",            &lu.mass },            { "inertia",         &lu.inertia },
+        { "cg_to_front",     &lu.cg_to_front },     { "cg_to_rear",      &lu.cg_to_rear },
+        { "cg_height",       &lu.cg_height },       { "engine_force",    &lu.engine_force },
+        { "brake_force",     &lu.brake_force },     { "reverse_force",   &lu.reverse_force },
+        { "max_reverse",     &lu.max_reverse },     { "drive_rear",      &lu.drive_rear },
+        { "drag",            &lu.drag },            { "rolling",         &lu.rolling },
+        { "max_steer",       &lu.max_steer },       { "steer_speed",     &lu.steer_speed },
+        { "steer_ref_speed", &lu.steer_ref_speed }, { "grip_front",      &lu.grip_front },
+        { "grip_rear",       &lu.grip_rear },       { "cornering_front", &lu.cornering_front },
+        { "cornering_rear",  &lu.cornering_rear },  { "handbrake_grip",  &lu.handbrake_grip },
+    };
+    const int n = sizeof reglages / sizeof reglages[0];   // nombre de cases du tableau
+
+    char ligne[256];
+    int  num = 0;
+    bool ok  = true;
+    while (ok && fgets(ligne, sizeof ligne, f) != NULL) {
+        num++;
+        ligne[strcspn(ligne, "#\n")] = '\0';             // on coupe au commentaire ou à la fin de ligne
+        char mot[32];
+        if (sscanf(ligne, "%31s", mot) != 1) continue;   // ligne vide
+
+        if (strcmp(mot, "name") == 0) {                  // les 3 mots qui ne sont pas un simple nombre
+            ok = (sscanf(ligne, "%*s %31s", lu.name) == 1);
+        } else if (strcmp(mot, "color") == 0) {
+            ok = read_color(ligne, lu.color);
+        } else if (strcmp(mot, "stripe") == 0) {                        // la bande
+            ok = read_color(ligne, lu.stripe);
+        } else {                                         // tous les autres : on cherche dans le tableau
+            int i = 0;
+            while (i < n && strcmp(mot, reglages[i].nom) != 0) i++;            // avancer tant que ce n'est pas le bon nom
+            float v;
+            if (i == n) ok = false; // nom inconnu : arrivé au bout
+            else if (sscanf(ligne, "%*s %f", &v) != 1)    ok = false;  // pas de nombre
+            else if (!isfinite(v) || v < 0.0f) ok = false; // nan, infini ou négatif
+            else *reglages[i].champ = v;                                       // ranger v dans le bon champ
+        }
+        if (!ok) fprintf(stderr, "Erreur : %s, ligne %d : %s\n", path, num, ligne);
+    }
+    fclose(f);
+
+    // La physique divise par ces valeurs : elles ne peuvent pas être nulles
+    if (ok && (lu.mass <= 0.0f || lu.inertia <= 0.0f || lu.steer_ref_speed <= 0.0f
+               || lu.cg_to_front + lu.cg_to_rear <= 0.0f)) {
+        fprintf(stderr, "Erreur : %s : mass, inertia, steer_ref_speed et cg_to_front + cg_to_rear doivent être > 0\n", path);
+        ok = false;
+    }
+    if (ok) *p = lu;                      // tout est bon : on applique la copie
+    return ok;
 }
 
 float car_forward_speed(const Car *c)
