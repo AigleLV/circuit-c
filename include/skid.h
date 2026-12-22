@@ -5,7 +5,7 @@
 #include "vec2.h"
 #include "car.h"
 
-#define SKID_MAX 2000          // nombre max de traits gardés en mémoire
+#define SKID_MAX 10000          // nombre max de traits gardés en mémoire
 
 typedef struct {
     Vec2 a, b;                 // début et fin d'un trait de pneu, m

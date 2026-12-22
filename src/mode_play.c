@@ -120,7 +120,6 @@ void play_draw(const Play *p)
         }
     render_end_world();                          // ce qui suit reste fixe à l'écran
     if (!p->libre) render_race_hud(&p->race);                       // ce qui suit reste fixe à l'écran
-    render_race_hud(&p->race);
     if (p->show_hud) {
         render_hud(&p->car, p->input);
         render_telemetry(&p->car);

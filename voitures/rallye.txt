@@ -10,7 +10,7 @@ cg_to_rear       1.4      # centre de gravité -> essieu arrière, m
 cg_height        0.5      # hauteur du centre de gravité, m
 
 # Moteur et freins
-engine_force     20000     # N
+engine_force     6000     # N
 brake_force      12000    # N
 reverse_force    4000     # N
 max_reverse      5        # m/s
