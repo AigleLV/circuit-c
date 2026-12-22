@@ -13,7 +13,11 @@
 
 #define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
-// Fonction qui regarde les touche
+// ============================================================
+//  OUTILS
+// ============================================================
+
+// Lit le clavier : gaz, frein, volant et frein à main
 static CarInput read_keyboard(void)
 {
     CarInput in = { 0 };   // tout à zéro
@@ -41,6 +45,11 @@ static void ghost_path(const Play *p, char *buf, int size)
     snprintf(buf, size, "%s/%s_%s.txt", GHOST_DIR, p->track.name, p->car.params.name);
 }
 
+// ============================================================
+//  LA COURSE
+// ============================================================
+
+// Charge le circuit (NULL = parking) et la voiture, puis place tout au départ. false si erreur
 bool play_start(Play *p, const char *circuit, const char *voiture)
 {
     p->libre = (circuit == NULL);                           // pas de circuit : le parking
@@ -76,7 +85,7 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
     return true;
 }
 
-
+// Recommence : voiture sur la grille, chrono et traces à zéro
 void play_restart(Play *p)
 {
     if (p->libre) car_init(&p->car, (Vec2){ 0.0f, 0.0f }, 0.0f);   // au milieu du parking, cap 0
@@ -88,6 +97,7 @@ void play_restart(Play *p)
     p->new_record  = false;
 }
 
+// Calcule une image de jeu : clavier, physique, chrono, fantôme. true quand la course est finie
 bool play_update(Play *p, Records *rs)
 {
     // 1. Entrées
@@ -129,6 +139,7 @@ bool play_update(Play *p, Records *rs)
     return fini;
 }
 
+// Dessine une image de jeu : le sol, le fantôme, la voiture, puis les panneaux
 void play_draw(const Play *p)
 {
     ClearBackground(DARKGREEN);                  // l'herbe
@@ -153,20 +164,17 @@ void play_draw(const Play *p)
             }
         }
     render_end_world();                          // ce qui suit reste fixe à l'écran
-    if (!p->libre) render_race_hud(&p->race);                       // ce qui suit reste fixe à l'écran
+    if (!p->libre) render_race_hud(&p->race);
     if (p->show_hud) {
         render_hud(&p->car, p->input);
         render_telemetry(&p->car);
     }
 }
 
+// Rend la mémoire du circuit
 void play_free(Play *p)
 {
     render_terrain_free();                       // la texture du sol (créée en dernier)
     terrain_free(&p->terrain);                   // la grille du terrain
     track_free(&p->track);                       // les points de la piste (chargés en premier)
 }
-
-
-
-

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "race.h"
 
+// Prépare une course : chronos à zéro, et les portes (checkpoints) réparties sur la piste
 void race_init(Race *r, const Track *t, const Car *car)
 {
     *r = (Race){ 0 };                     // tout à zéro : chronos, tours, compteurs
@@ -38,11 +39,13 @@ static int sector_end(const Race *r, int k)
     return (k + 1) * r->cp_count / RACE_SECTORS % r->cp_count;
 }
 
+// Cette surface fait-elle partie de la piste ?
 static bool on_track(Surface s)
 {
     return s == SURF_ASPHALT || s == SURF_CURB;           // l'asphalte ou un vibreur
 }
 
+// Fait avancer la course de dt secondes : chrono, portes, secteurs, tour valide ou non. true : un tour vient de finir
 bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, float dt)
 {
     bool fini = false;
@@ -72,7 +75,6 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
             r->sector       = (k + 1) % RACE_SECTORS;                                // secteur suivant (après le 3e : le 1er)
         }
 
-
         if (r->next == 0) {                       // la ligne d'arrivée
             if (r->started) {                     // fin d'un tour
                 r->last_lap   = r->lap_time;
@@ -99,6 +101,7 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
     return fini;
 }
 
+// Écrit un temps dans buf : 65.4321 s -> "1:05.432"
 void format_time(float t, char *buf, int size)
 {
     int ms = (int)(t * 1000.0f + 0.5f);          // en millisecondes, arrondi

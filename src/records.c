@@ -12,6 +12,7 @@ static int find(const Records *rs, const char *circuit, const char *voiture)
     return -1;
 }
 
+// Lit les records dans le fichier. Pas de fichier : aucun record
 void records_load(Records *rs, const char *path)
 {
     rs->count = 0;
@@ -29,6 +30,7 @@ void records_load(Records *rs, const char *path)
     fclose(f);
 }
 
+// Écrit tous les records dans le fichier. false si l'écriture a échoué
 bool records_save(const Records *rs, const char *path)
 {
     FILE *f = fopen(path, "w");                  // crée le fichier, ou efface l'ancien contenu
@@ -43,12 +45,14 @@ bool records_save(const Records *rs, const char *path)
     return fclose(f) == 0;                       // fclose écrit ce qui attendait encore : il peut échouer
 }
 
+// Le record de ce circuit avec cette voiture, en secondes (0 = aucun)
 float records_get(const Records *rs, const char *circuit, const char *voiture)
 {
     int i = find(rs, circuit, voiture);
     return (i >= 0) ? rs->list[i].best : 0.0f;
 }
 
+// Retient le temps t s'il bat le record. true si c'est un nouveau record
 bool records_update(Records *rs, const char *circuit, const char *voiture, float t)
 {
     int i = find(rs, circuit, voiture);

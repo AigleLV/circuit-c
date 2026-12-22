@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include "terrain.h"
 
+// ============================================================
+//  RÉGLAGES DES SURFACES
+// ============================================================
+
 // Ce que chaque surface fait aux pneus
 typedef struct {
     float grip;     // multiplie l'adhérence des pneus (1 = asphalte)
@@ -13,11 +17,15 @@ static const SurfaceInfo SURFACES[] = {
     [SURF_CURB]    = { 0.9f,   15.0f },
     [SURF_GRASS]   = { 0.5f,  120.0f },
     [SURF_SAND]    = { 0.6f, 1000.0f },
-    [SURF_WALL]    = { 1.0f,    0.0f },   // les murs arrêteront la voiture en 5C
+    [SURF_WALL]    = { 1.0f,    0.0f },   // le choc est géré par terrain_collide
 };
 
 #define WALL_BOUNCE   0.3f   // part de la vitesse rendue par le mur (0 = colle, 1 = balle magique)
 #define WALL_FRICTION 0.8f   // part de la vitesse gardée le long du mur
+
+// ============================================================
+//  OUTILS
+// ============================================================
 
 // Distance entre le point p et le segment [a, b]
 static float dist_point_segment(Vec2 p, Vec2 a, Vec2 b)
@@ -40,6 +48,11 @@ static Vec2 cell_center(const Terrain *t, int x, int y)
                    t->origin.y + (y + 0.5f) * TERRAIN_CELL };
 }
 
+// ============================================================
+//  CONSTRUIRE ET LIBÉRER
+// ============================================================
+
+// Remplit la grille autour d'un circuit : asphalte, vibreurs, herbe, sable, murs. false si plus de mémoire
 bool terrain_build(Terrain *t, const Track *tr)
 {
     // 1. Le rectangle qui contient la piste, plus la marge
@@ -138,6 +151,20 @@ bool terrain_build_parking(Terrain *t, float largeur, float hauteur)
     }
     return true;
 }
+
+// Rend la mémoire de la grille
+void terrain_free(Terrain *t)
+{
+    free(t->cells);
+    t->cells = NULL;
+    t->w = t->h = 0;
+}
+
+// ============================================================
+//  LIRE LE SOL
+// ============================================================
+
+// La surface à cet endroit (un mur si on est hors de la grille)
 Surface terrain_at(const Terrain *t, Vec2 pos)
 {
     int x = (int)floorf((pos.x - t->origin.x) / TERRAIN_CELL);
@@ -146,13 +173,7 @@ Surface terrain_at(const Terrain *t, Vec2 pos)
     return t->cells[y * t->w + x];
 }
 
-void terrain_free(Terrain *t)
-{
-    free(t->cells);
-    t->cells = NULL;
-    t->w = t->h = 0;
-}
-
+// Le nom d'une surface, pour l'afficher
 const char *surface_name(Surface s)
 {
     switch (s) {
@@ -165,6 +186,11 @@ const char *surface_name(Surface s)
     return "?";
 }
 
+// ============================================================
+//  EFFET SUR LA VOITURE
+// ============================================================
+
+// Regarde le sol sous les 4 roues, et donne à la voiture son adhérence et son frein
 void terrain_sense(const Terrain *t, Car *c)
 {
     Vec2 roues[4];
@@ -177,6 +203,7 @@ void terrain_sense(const Terrain *t, Car *c)
     c->ground_resist     = (s[0].resist + s[1].resist + s[2].resist + s[3].resist) / 4.0f;
 }
 
+// Repousse la voiture hors des murs, avec un rebond. true s'il y a eu un choc
 bool terrain_collide(const Terrain *t, Car *c)
 {
     // 1. Les faces intérieures des 4 murs, en mètres
@@ -208,7 +235,7 @@ bool terrain_collide(const Terrain *t, Car *c)
         c->vel.y *= WALL_FRICTION;                  // frottement : on garde 80 %
     }
 
-    if (dy != 0.0f && c->vel.y * dy < 0.0f) {                        // elle fonçait dans un mur vertical
+    if (dy != 0.0f && c->vel.y * dy < 0.0f) {                        // elle fonçait dans un mur horizontal
         c->vel.y = -WALL_BOUNCE * c->vel.y;         // rebond : sens inverse, et seulement 30 %
         c->vel.x *= WALL_FRICTION;                  // frottement : on garde 80 %
     }
@@ -216,6 +243,3 @@ bool terrain_collide(const Terrain *t, Car *c)
     c->yaw_rate *= 0.5f;                            // le choc calme la rotation
     return true;
 }
-
-
-

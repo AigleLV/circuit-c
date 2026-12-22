@@ -12,11 +12,21 @@
 
 #define GRAVITY 9.81f
 
+// ============================================================
+//  OUTILS
+// ============================================================
+
+// Garde x entre min et max
 static float clampf(float x, float min, float max)
 {
     return fminf(fmaxf(x, min), max);
 }
 
+// ============================================================
+//  RÉGLAGES
+// ============================================================
+
+// Pose la voiture à l'arrêt en pos, tournée vers heading, avec les réglages par défaut (la GT)
 void car_init(Car *c, Vec2 pos, float heading)
 {
     c->pos = pos;
@@ -84,6 +94,7 @@ static bool read_color(const char *ligne, int rgb[3])
     return true;
 }
 
+// Lit les réglages d'une voiture dans un fichier. En cas d'erreur : false, et p ne change pas
 bool car_params_load(CarParams *p, const char *path)
 {
     FILE *f = fopen(path, "r");
@@ -146,11 +157,17 @@ bool car_params_load(CarParams *p, const char *path)
     return ok;
 }
 
+// ============================================================
+//  PHYSIQUE
+// ============================================================
+
+// La vitesse vers l'avant, en m/s (négative en marche arrière)
 float car_forward_speed(const Car *c)
 {
     return vec2_dot(c->vel, vec2_from_angle(c->heading));
 }
 
+// Fait avancer la voiture de dt secondes : volant, moteur, freins, pneus, glisse, position
 void car_update(Car *c, CarInput in, float dt)
 {
     const CarParams *p = &c->params;
@@ -274,6 +291,10 @@ void car_update(Car *c, CarInput in, float dt)
     c->pos      = vec2_add(c->pos, vec2_scale(c->vel, dt));
 }
 
+// ============================================================
+//  GÉOMÉTRIE
+// ============================================================
+
 // Position des 4 roues : 0 = AV gauche, 1 = AV droite, 2 = AR gauche, 3 = AR droite
 void car_wheels(const Car *c, Vec2 out[4])
 {
@@ -302,9 +323,3 @@ void car_corners(const Car *c, Vec2 out[4])
     out[2] = vec2_sub(vec2_sub(c->pos, demi_l), demi_w);   // arrière gauche
     out[3] = vec2_add(vec2_sub(c->pos, demi_l), demi_w);   // arrière droit : on recule, puis on va à droite
 }
-
-
-
-
-
-

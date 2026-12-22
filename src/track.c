@@ -6,6 +6,10 @@
 
 #define SAMPLE_STEP 1.0f   // un point tous les ~1 m
 
+// ============================================================
+//  CONSTRUIRE LA PISTE
+// ============================================================
+
 // Ajoute un point de contrôle, en agrandissant le tableau si besoin
 static bool push_ctrl(Track *t, Vec2 p)
 {
@@ -45,6 +49,8 @@ static int nb_pas(Vec2 a, Vec2 b)
     return (pas < 1) ? 1 : pas;
 }
 
+// Calcule la ligne centrale à partir des points de contrôle : un point tous les ~1 m,
+// avec sa direction et sa distance depuis le départ. false si plus de mémoire
 static bool build_centerline(Track *t)
 {
     int n = t->ctrl_count;
@@ -86,6 +92,11 @@ static bool build_centerline(Track *t)
     return true;
 }
 
+// ============================================================
+//  CHARGER ET LIBÉRER
+// ============================================================
+
+// Lit un circuit dans un fichier. false en cas d'erreur (message affiché)
 bool track_load(Track *t, const char *path)
 {
     *t = (Track){ 0 };                 // tout à zéro : pointeurs à NULL, compteurs à 0
@@ -146,6 +157,7 @@ bool track_load(Track *t, const char *path)
     return ok;
 }
 
+// Rend la mémoire du circuit
 void track_free(Track *t)
 {
     free(t->ctrl);                     // libérer les deux tableaux

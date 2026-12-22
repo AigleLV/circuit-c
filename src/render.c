@@ -1,3 +1,15 @@
+// Tout ce qui est dessiné à l'écran. C'est le seul fichier qui convertit les mètres en pixels.
+//
+// Sommaire :
+//   1. Outils             mètres -> pixels
+//   2. Caméra             la vue qui suit la voiture
+//   3. Sol                piste, vibreurs, parking, terrain, traces de pneus
+//   4. Voiture            la voiture, le fantôme, l'aperçu du menu
+//   5. Panneau de course  chrono, tours, secteurs
+//   6. Télémétrie         vitesse, forces, adhérence (TAB)
+//   7. Menus et écrans    menus, pause, résultats, record
+//   8. Debug              vecteurs, points de contrôle, portes (A)
+
 #include <math.h>
 #include <stdio.h>
 #include "raylib.h"
@@ -5,14 +17,23 @@
 #include "render.h"
 #include "skid.h"
 
+// ============================================================
+//  1. OUTILS
+// ============================================================
+
 #define PIXELS_PER_METER 10.0f
 
+// Convertit une position du monde (mètres) en position de dessin (pixels)
 static Vector2 to_screen(Vec2 p)
 {
     return (Vector2){ p.x * PIXELS_PER_METER, p.y * PIXELS_PER_METER };
 }
 
-// ---- Caméra : tout ce qui est dessiné entre begin et end suit la voiture ----
+// ============================================================
+//  2. CAMÉRA
+// ============================================================
+
+// Commence le dessin du monde : tout ce qui suit bouge avec la voiture, jusqu'à render_end_world
 void render_begin_world(const Car *suivie, float zoom)
 {
     Camera2D cam = { 0 };
@@ -22,18 +43,28 @@ void render_begin_world(const Car *suivie, float zoom)
     BeginMode2D(cam);
 }
 
+// Finit le dessin du monde : ce qui suit reste fixe à l'écran
 void render_end_world(void)
 {
     EndMode2D();
 }
 
-// ---- Piste ----
+// ============================================================
+//  3. SOL
+// ============================================================
+
+#define CURB_STRIPE 2.0f   // longueur d'une rayure de vibreur, m
+
+static RenderTexture2D sol;        // l'image du terrain, dans la mémoire de la carte graphique
+static Vector2         sol_coin;   // où la poser dans le monde : son coin haut-gauche, en pixels
+
 // Un point du bord : à gauche (cote = -1) ou à droite (cote = +1) de la ligne centrale
 static Vector2 bord(const TrackPoint *p, float demi, float cote)
 {
     return to_screen(vec2_add(p->pos, vec2_scale(p->normal, cote * demi)));
 }
 
+// La piste : le goudron, les lignes blanches des bords et la ligne de départ
 void render_track(const Track *t)
 {
     float demi = t->width / 2.0f;
@@ -63,20 +94,6 @@ void render_track(const Track *t)
     DrawLineEx(bord(d, demi, -1.0f), bord(d, demi, +1.0f), 8.0f, RAYWHITE);
 }
 
-// Les portes des checkpoints : la prochaine en jaune, les autres en bleu clair
-void render_race_debug(const Track *t, const Race *r)
-{
-    float demi = t->width / 2.0f + RACE_GATE_MARGIN;
-    for (int k = 0; k < r->cp_count; k++) {
-        const TrackPoint *g = &t->pts[r->cp[k]];
-        Color c = (k == r->next) ? YELLOW : Fade(SKYBLUE, 0.6f);
-        DrawLineEx(bord(g, demi, -1.0f), bord(g, demi, +1.0f), (k == r->next) ? 6.0f : 3.0f, c);
-    }
-}
-
-// ---- Terrain ----
-#define CURB_STRIPE 2.0f   // longueur d'une rayure de vibreur, m
-
 // Un vibreur : une bande entre les distances d0 et d1 de la ligne centrale (négatif = à gauche),
 // rouge et blanc en alternance tous les CURB_STRIPE mètres
 static void draw_curb(const Track *t, float d0, float d1)
@@ -86,7 +103,7 @@ static void draw_curb(const Track *t, float d0, float d1)
         const TrackPoint *b = &t->pts[(i + 1) % t->count];
         Vector2 ag = bord(a, d0, 1.0f), ad = bord(a, d1, 1.0f);
         Vector2 bg = bord(b, d0, 1.0f), bd = bord(b, d1, 1.0f);
-        Color c = (int)(a->s / CURB_STRIPE) % 2 == 0 ? RED : RAYWHITE;                                   // RED ou RAYWHITE, selon a->s
+        Color c = (int)(a->s / CURB_STRIPE) % 2 == 0 ? RED : RAYWHITE;
         DrawTriangle(ag, ad, bd, c);
         DrawTriangle(ag, bd, bg, c);
     }
@@ -120,14 +137,13 @@ static void draw_parking(float largeur, float hauteur)
     }
 }
 
-static RenderTexture2D sol;        // l'image du terrain, dans la mémoire de la carte graphique
-static Vector2         sol_coin;   // où la poser dans le monde : son coin haut-gauche, en pixels
-
+// Dessine tout le sol UNE seule fois dans une image : herbe, sable, vibreurs, piste, murs.
+// tr = NULL : le parking
 void render_terrain_init(const Terrain *t, const Track *tr)
 {
     float largeur = t->w * TERRAIN_CELL * PIXELS_PER_METER;   // taille de l'image, en pixels
     float hauteur = t->h * TERRAIN_CELL * PIXELS_PER_METER;
-    sol      = LoadRenderTexture( (int)largeur, (int)hauteur );                   // ⚠️ elle veut des int
+    sol      = LoadRenderTexture((int)largeur, (int)hauteur);   // ⚠️ elle veut des int
     sol_coin = to_screen(t->origin);
 
     Camera2D cam = { 0 };
@@ -140,14 +156,13 @@ void render_terrain_init(const Terrain *t, const Track *tr)
         BeginMode2D(cam);
             if (tr == NULL) {
                 draw_parking(largeur, hauteur);
-            } 
-            else {
+            } else {
                 for (int k = 0; k < tr->sand_count; k++) {                              // 2. le sable
                     DrawCircleV(to_screen(tr->sand[k].center), tr->sand[k].radius * PIXELS_PER_METER, BEIGE);      // rayon en PIXELS
                 }
                 float demi = tr->width / 2.0f;
                 draw_curb(tr, -demi - CURB_WIDTH, -demi);                               // 3. vibreur gauche
-                draw_curb(tr, demi, demi + CURB_WIDTH);                                                //    vibreur droit
+                draw_curb(tr, demi, demi + CURB_WIDTH);                                 //    vibreur droit
                 render_track(tr);                                                       // 4. la piste
             }
 
@@ -156,11 +171,11 @@ void render_terrain_init(const Terrain *t, const Track *tr)
             DrawRectangleV((Vector2){ sol_coin.x, sol_coin.y + hauteur - mur }, (Vector2){ largeur, mur }, GRAY);   // bas
             DrawRectangleV(sol_coin, (Vector2){ mur, hauteur }, GRAY);                         // gauche
             DrawRectangleV((Vector2){ sol_coin.x + largeur - mur, sol_coin.y }, (Vector2){ mur, hauteur }, GRAY);   // droite
-        
-            EndMode2D();
+        EndMode2D();
     EndTextureMode();                       // fin : on dessine de nouveau à l'écran
 }
 
+// Affiche l'image du sol (à chaque image du jeu)
 void render_terrain(void)
 {
     // Piège : OpenGL range les images de rendu la tête en bas.
@@ -169,11 +184,13 @@ void render_terrain(void)
     DrawTextureRec(sol.texture, source, sol_coin, WHITE);
 }
 
+// Rend la mémoire de l'image du sol à la carte graphique
 void render_terrain_free(void)
 {
     UnloadRenderTexture(sol);
 }
 
+// Les traces de pneus laissées par les glissades
 void render_skids(const Skids *s)
 {
     for (int i = 0; i < s->count; i++) {
@@ -181,104 +198,75 @@ void render_skids(const Skids *s)
     }
 }
 
-static void draw_friction_circle(int cx, int cy, int r, float fx, float fy,
-                                 float poids, float grip, bool glisse, const char *nom)
+// ============================================================
+//  4. VOITURE
+// ============================================================
+
+// Un rectangle posé sur la voiture. (x, y) = son centre, en mètres depuis le centre de la voiture :
+// x vers l'avant, y vers la droite. angle = rotation en plus de celle de la voiture (roues avant)
+static void draw_part(const Car *c, float x, float y, float longueur, float largeur, float angle, Color couleur)
 {
-    DrawCircleLines(cx, cy, (float)r, RAYWHITE);
-    DrawLine(cx - r, cy, cx + r, cy, Fade(RAYWHITE, 0.3f));
-    DrawLine(cx, cy - r, cx, cy + r, Fade(RAYWHITE, 0.3f));
-
-    float max = grip * poids;
-    if (max > 1.0f) {
-        int px = cx + (int)(fy / max * r);     // à droite : le pneu pousse vers la droite
-        int py = cy - (int)(fx / max * r);     // en haut  : le pneu pousse vers l'avant
-        DrawCircle(px, py, 6.0f, glisse ? RED : LIME);
-    }
-
-    float mu = (poids > 1.0f) ? sqrtf(fx * fx + fy * fy) / poids : 0.0f;
-    DrawText(TextFormat("%s mu %.2f", nom, mu), cx - r, cy + r + 8, 20, RAYWHITE);
+    Vec2 avant  = vec2_from_angle(c->heading);
+    Vec2 droite = { -avant.y, avant.x };
+    Vec2 centre = vec2_add(c->pos, vec2_add(vec2_scale(avant, x), vec2_scale(droite, y)));     // x mètres vers l'avant, y vers la droite
+    Vector2   p = to_screen(centre);
+    Rectangle r = { p.x, p.y, longueur * PIXELS_PER_METER, largeur * PIXELS_PER_METER };
+    Vector2   pivot = { r.width / 2.0f, r.height / 2.0f };   // on tourne autour du centre du rectangle
+    DrawRectanglePro(r, pivot, (c->heading + angle) * RAD2DEG, couleur);
 }
 
-void render_telemetry(const Car *c)
+// La voiture : roues, carrosserie, bande, vitres et phares
+void render_car(const Car *c)
 {
-    const int r  = 50;
-    const int x0 = GetScreenWidth() - 260;
+    const CarParams *p = &c->params;
+    Color caisse = { p->color[0], p->color[1], p->color[2], 255 };
+    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 255 };
+    Color vitre  = { 25, 35, 50, 255 };
+    float voie   = CAR_TRACK / 2.0f;
 
-    DrawRectangle(x0 - 10, 5, 255, 2 * r + 50, Fade(BLACK, 0.5f));
-    draw_friction_circle(x0 + r + 5,      15 + r, r, c->fx_front, c->fy_front,
-                         c->load_front, c->params.grip_front, c->sliding_front, "AV");
-    draw_friction_circle(x0 + 3 * r + 30, 15 + r, r, c->fx_rear, c->fy_rear,
-                         c->load_rear, c->params.grip_rear, c->sliding_rear, "AR");
+    // 1. Les roues, dessous : elles dépassent un peu. Celles de devant tournent avec le volant
+    draw_part(c,  p->cg_to_front, -voie, 0.8f, 0.3f, c->steer, BLACK);
+    draw_part(c,  p->cg_to_front,  voie, 0.8f, 0.3f, c->steer, BLACK);
+    draw_part(c, -p->cg_to_rear,  -voie, 0.8f, 0.3f, 0.0f, BLACK);
+    draw_part(c, -p->cg_to_rear,   voie, 0.8f, 0.3f, 0.0f, BLACK);
+
+    // 2. La carrosserie, puis la bande sur toute la longueur
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
+
+    // 3. Pare-brise, lunette arrière, phares
+    draw_part(c,  0.5f, 0.0f, 0.7f, 1.3f, 0.0f, vitre);
+    draw_part(c, -1.4f, 0.0f, 0.4f, 1.2f, 0.0f, vitre);
+    draw_part(c,  2.1f, -0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
+    draw_part(c,  2.1f,  0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
 }
 
-// ---- Menus et écrans ----
-void render_menu(const Menu *m, int y)
+// Le fantôme : la même voiture, transparente et sans les détails
+void render_ghost(const Car *c)
 {
-    const int cx = GetScreenWidth() / 2.0f;           // le milieu de l'écran
-    if (m->titre[0] != '\0') {                            // un titre ? ("" commence par le caractère de fin)
-        DrawText(m->titre, cx - MeasureText(m->titre, 60) / 2, y, 60, RAYWHITE);
-        y += 100;
-    }
-    for (int i = 0; i < m->n; i++) {
-        const char *txt = m->choix[i];
-        Color c = RAYWHITE;
-        if (m->bientot[i]) {                              // pas encore disponible
-            txt = TextFormat("%s (bientôt)", txt);
-            c   = GRAY;
-        }
-        if (i == m->sel) {                                // le choix sélectionné
-            txt = TextFormat("> %s <", txt);
-            if (!m->bientot[i]) c = YELLOW;
-        }
-        DrawText(txt, cx - MeasureText(txt, 30) / 2, y, 30, c);
-        y += 45;
-    }
-    const char *aide = "Haut / Bas : choisir     Entrée : valider     Échap : retour";
-    DrawText(aide, cx - MeasureText(aide, 20) / 2, GetScreenHeight() - 40, 20, GRAY);
+    const CarParams *p = &c->params;
+    Color caisse = { p->color[0], p->color[1], p->color[2], 90 };    // 4e valeur : 0 = invisible, 255 = opaque
+    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 90 };
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
+    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
 }
 
-void render_dim(void)
+// La voiture en grand au point (x, y) de l'écran, pour le menu
+void render_car_preview(const Car *c, int x, int y, float zoom)
 {
-    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.6f));
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ (float)x, (float)y };
+    cam.target = to_screen(c->pos);
+    cam.zoom   = zoom;
+    BeginMode2D(cam);
+        render_car(c);
+    EndMode2D();
 }
 
-void render_results(const Race *r, const char *circuit, int n)
-{
-    const int cx = GetScreenWidth() / 2;
-    int y = 170;
-    char buf[16];
+// ============================================================
+//  5. PANNEAU DE COURSE
+// ============================================================
 
-    const char *titre = TextFormat("ARRIVÉE - %s", circuit);
-    DrawText(titre, cx - MeasureText(titre, 50) / 2, y, 50, RAYWHITE);
-    y += 90;
-
-    float total = 0.0f;
-    for (int i = 0; i < n; i++) {
-        total += r->lap_times[i];                                              // ajouter ce tour au total
-        format_time(r->lap_times[i], buf, sizeof buf);
-        Color c = RAYWHITE;
-        if (!r->lap_valid[i])                    c = RED;      // invalide
-        else if (r->lap_times[i] == r->best_lap) c = PURPLE;   // le meilleur tour
-        DrawText(TextFormat("Tour %d", i + 1), cx - 160, y, 30, c);
-        DrawText(buf, cx, y, 30, c);
-        if (!r->lap_valid[i]) DrawText("invalide", cx + 150, y + 6, 20, RED);
-        y += 40;
-    }
-    format_time(total, buf, sizeof buf);
-    DrawText("Total", cx - 160, y + 10, 30, YELLOW);
-    DrawText(buf, cx, y + 10, 30, YELLOW);
-}
-
-void render_record(float record, bool nouveau, int y)
-{
-    if (record <= 0.0f) return;                           // aucun record
-    char buf[16];
-    format_time(record, buf, sizeof buf);
-    const char *txt = TextFormat(nouveau ? "NOUVEAU RECORD : %s !" : "Record : %s", buf);
-    DrawText(txt, (GetScreenWidth() - MeasureText(txt, 20)) / 2, y, 20, nouveau ? GOLD : LIGHTGRAY);
-}
-
-// ---- Panneau de course : en haut au milieu de l'écran ----
 #define PANEL_W 420   // largeur du panneau, pixels
 #define PANEL_H 140   // hauteur
 
@@ -289,6 +277,7 @@ static void time_text(float t, char *buf, int size)
     else          snprintf(buf, size, "-:--.---");
 }
 
+// Le panneau en haut au milieu : tour, chrono, dernier et meilleur tour, secteurs
 void render_race_hud(const Race *r)
 {
     const int x = (GetScreenWidth() - PANEL_W) / 2;   // centré horizontalement
@@ -345,6 +334,11 @@ void render_race_hud(const Race *r)
     }
 }
 
+// ============================================================
+//  6. TÉLÉMÉTRIE
+// ============================================================
+
+// Les chiffres de la voiture en haut à gauche : vitesse, roues, forces, dérive, poids, sol
 void render_hud(const Car *c, CarInput in)
 {
     const int x = 15;      // marge à gauche
@@ -372,84 +366,132 @@ void render_hud(const Car *c, CarInput in)
     DrawFPS(x, y);
 }
 
-// Un rectangle posé sur la voiture. (x, y) = son centre, en mètres depuis le centre de la voiture :
-// x vers l'avant, y vers la droite. angle = rotation en plus de celle de la voiture (roues avant)
-static void draw_part(const Car *c, float x, float y, float longueur, float largeur, float angle, Color couleur)
+// Un cercle d'adhérence : le point montre la force du pneu, le bord du cercle est sa limite.
+// Point rouge : le pneu glisse
+static void draw_friction_circle(int cx, int cy, int r, float fx, float fy,
+                                 float poids, float grip, bool glisse, const char *nom)
 {
-    Vec2 avant  = vec2_from_angle(c->heading);
-    Vec2 droite = { -avant.y, avant.x };
-    Vec2 centre = vec2_add(c->pos, vec2_add(vec2_scale(avant, x), vec2_scale(droite, y)));     // x mètres vers l'avant, y vers la droite
-    Vector2   p = to_screen(centre);
-    Rectangle r = { p.x, p.y, longueur * PIXELS_PER_METER, largeur * PIXELS_PER_METER };
-    Vector2   pivot = { r.width / 2.0f, r.height / 2.0f };   // on tourne autour du centre du rectangle
-    DrawRectanglePro(r, pivot, (c->heading + angle) * RAD2DEG, couleur);
+    DrawCircleLines(cx, cy, (float)r, RAYWHITE);
+    DrawLine(cx - r, cy, cx + r, cy, Fade(RAYWHITE, 0.3f));
+    DrawLine(cx, cy - r, cx, cy + r, Fade(RAYWHITE, 0.3f));
+
+    float max = grip * poids;
+    if (max > 1.0f) {
+        int px = cx + (int)(fy / max * r);     // à droite : le pneu pousse vers la droite
+        int py = cy - (int)(fx / max * r);     // en haut  : le pneu pousse vers l'avant
+        DrawCircle(px, py, 6.0f, glisse ? RED : LIME);
+    }
+
+    float mu = (poids > 1.0f) ? sqrtf(fx * fx + fy * fy) / poids : 0.0f;
+    DrawText(TextFormat("%s mu %.2f", nom, mu), cx - r, cy + r + 8, 20, RAYWHITE);
 }
 
-void render_car_preview(const Car *c, int x, int y, float zoom)
+// Les deux cercles d'adhérence en haut à droite : pneus avant et arrière
+void render_telemetry(const Car *c)
 {
-    Camera2D cam = { 0 };
-    cam.offset = (Vector2){ (float)x, (float)y };
-    cam.target = to_screen(c->pos);
-    cam.zoom   = zoom;
-    BeginMode2D(cam);
-        render_car(c);
-    EndMode2D();
+    const int r  = 50;
+    const int x0 = GetScreenWidth() - 260;
+
+    DrawRectangle(x0 - 10, 5, 255, 2 * r + 50, Fade(BLACK, 0.5f));
+    draw_friction_circle(x0 + r + 5,      15 + r, r, c->fx_front, c->fy_front,
+                         c->load_front, c->params.grip_front, c->sliding_front, "AV");
+    draw_friction_circle(x0 + 3 * r + 30, 15 + r, r, c->fx_rear, c->fy_rear,
+                         c->load_rear, c->params.grip_rear, c->sliding_rear, "AR");
 }
 
-void render_car(const Car *c)
+// ============================================================
+//  7. MENUS ET ÉCRANS
+// ============================================================
+
+// Un menu centré, à partir de la hauteur y : titre, choix, et l'aide en bas de l'écran
+void render_menu(const Menu *m, int y)
 {
-    const CarParams *p = &c->params;
-    Color caisse = { p->color[0], p->color[1], p->color[2], 255 };
-    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 255 }; // pareil, avec stripe
-    Color vitre  = { 25, 35, 50, 255 };
-    float voie   = CAR_TRACK / 2.0f;
-
-    // 1. Les roues, dessous : elles dépassent un peu. Celles de devant tournent avec le volant
-    draw_part(c,  p->cg_to_front, -voie, 0.8f, 0.3f, c->steer, BLACK);
-    draw_part(c,  p->cg_to_front,  voie, 0.8f, 0.3f, c->steer, BLACK);
-    draw_part(c, -p->cg_to_rear,  -voie, 0.8f, 0.3f, 0.0f, BLACK);
-    draw_part(c, -p->cg_to_rear,   voie, 0.8f, 0.3f, 0.0f, BLACK);
-
-    // 2. La carrosserie, puis la bande sur toute la longueur
-    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
-    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
-
-    // 3. Pare-brise, lunette arrière, phares
-    draw_part(c,  0.5f, 0.0f, 0.7f, 1.3f, 0.0f, vitre);
-    draw_part(c, -1.4f, 0.0f, 0.4f, 1.2f, 0.0f, vitre);
-    draw_part(c,  2.1f, -0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
-    draw_part(c,  2.1f,  0.55f, 0.25f, 0.35f, 0.0f, YELLOW);
+    const int cx = GetScreenWidth() / 2.0f;           // le milieu de l'écran
+    if (m->titre[0] != '\0') {                            // un titre ? ("" commence par le caractère de fin)
+        DrawText(m->titre, cx - MeasureText(m->titre, 60) / 2, y, 60, RAYWHITE);
+        y += 100;
+    }
+    for (int i = 0; i < m->n; i++) {
+        const char *txt = m->choix[i];
+        Color c = RAYWHITE;
+        if (m->bientot[i]) {                              // pas encore disponible
+            txt = TextFormat("%s (bientôt)", txt);
+            c   = GRAY;
+        }
+        if (i == m->sel) {                                // le choix sélectionné
+            txt = TextFormat("> %s <", txt);
+            if (!m->bientot[i]) c = YELLOW;
+        }
+        DrawText(txt, cx - MeasureText(txt, 30) / 2, y, 30, c);
+        y += 45;
+    }
+    const char *aide = "Haut / Bas : choisir     Entrée : valider     Échap : retour";
+    DrawText(aide, cx - MeasureText(aide, 20) / 2, GetScreenHeight() - 40, 20, GRAY);
 }
 
-void render_ghost(const Car *c)
+// Assombrit tout l'écran, derrière la pause et les résultats
+void render_dim(void)
 {
-    const CarParams *p = &c->params;
-    Color caisse = { p->color[0], p->color[1], p->color[2], 90 };    // 4e valeur : 0 = invisible, 255 = opaque
-    Color bande  = { p->stripe[0], p->stripe[1], p->stripe[2], 90 };
-    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, CAR_WIDTH - 0.3f, 0.0f, caisse);
-    draw_part(c, 0.0f, 0.0f, CAR_LENGTH, 0.4f, 0.0f, bande);
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(BLACK, 0.6f));
 }
 
+// L'écran de fin : le temps de chacun des n tours, et le total
+void render_results(const Race *r, const char *circuit, int n)
+{
+    const int cx = GetScreenWidth() / 2;
+    int y = 170;
+    char buf[16];
+
+    const char *titre = TextFormat("ARRIVÉE - %s", circuit);
+    DrawText(titre, cx - MeasureText(titre, 50) / 2, y, 50, RAYWHITE);
+    y += 90;
+
+    float total = 0.0f;
+    for (int i = 0; i < n; i++) {
+        total += r->lap_times[i];                                              // ajouter ce tour au total
+        format_time(r->lap_times[i], buf, sizeof buf);
+        Color c = RAYWHITE;
+        if (!r->lap_valid[i])                    c = RED;      // invalide
+        else if (r->lap_times[i] == r->best_lap) c = PURPLE;   // le meilleur tour
+        DrawText(TextFormat("Tour %d", i + 1), cx - 160, y, 30, c);
+        DrawText(buf, cx, y, 30, c);
+        if (!r->lap_valid[i]) DrawText("invalide", cx + 150, y + 6, 20, RED);
+        y += 40;
+    }
+    format_time(total, buf, sizeof buf);
+    DrawText("Total", cx - 160, y + 10, 30, YELLOW);
+    DrawText(buf, cx, y + 10, 30, YELLOW);
+}
+
+// Le record centré à la hauteur y, en doré s'il vient d'être battu
+void render_record(float record, bool nouveau, int y)
+{
+    if (record <= 0.0f) return;                           // aucun record
+    char buf[16];
+    format_time(record, buf, sizeof buf);
+    const char *txt = TextFormat(nouveau ? "NOUVEAU RECORD : %s !" : "Record : %s", buf);
+    DrawText(txt, (GetScreenWidth() - MeasureText(txt, 20)) / 2, y, 20, nouveau ? GOLD : LIGHTGRAY);
+}
+
+// ============================================================
+//  8. DEBUG
+// ============================================================
+
+// Deux flèches depuis la voiture : la vitesse en bleu, l'accélération en noir
 void render_car_debug(const Car *c)
 {
-    // Vecteur vitesse
+    // 1. La vitesse : où elle sera dans 1 seconde si rien ne change
     Vec2 dans_1s = vec2_add(c->pos, c->vel);
     DrawLineEx(to_screen(c->pos), to_screen(dans_1s), 4.0f, SKYBLUE);
 
-    // Vecteur force
+    // 2. L'accélération : la force divisée par la masse, vers l'avant de la voiture
     Vec2 avant = vec2_from_angle(c->heading);
-
-    // Multiplie le vecteur (avant) par un scalaire (c->force * c->params.mass)
-    Vec2 b = vec2_scale(avant, c->force / c->params.mass);
-
-    // Additionne deux vecteurs via une fonction dédiée
+    Vec2 b     = vec2_scale(avant, c->force / c->params.mass);
     Vec2 force = vec2_add(c->pos, b);
-
     DrawLineEx(to_screen(c->pos), to_screen(force), 2.0f, BLACK);
-
 }
 
-// Mode debug : les points de contrôle du fichier, avec leur numéro (pratique pour dessiner un circuit)
+// Les points de contrôle du fichier, avec leur numéro (pratique pour dessiner un circuit)
 void render_track_debug(const Track *t)
 {
     for (int i = 0; i < t->ctrl_count; i++) {
@@ -459,7 +501,13 @@ void render_track_debug(const Track *t)
     }
 }
 
-
-
-
-
+// Les portes des checkpoints : la prochaine en jaune, les autres en bleu clair
+void render_race_debug(const Track *t, const Race *r)
+{
+    float demi = t->width / 2.0f + RACE_GATE_MARGIN;
+    for (int k = 0; k < r->cp_count; k++) {
+        const TrackPoint *g = &t->pts[r->cp[k]];
+        Color c = (k == r->next) ? YELLOW : Fade(SKYBLUE, 0.6f);
+        DrawLineEx(bord(g, demi, -1.0f), bord(g, demi, +1.0f), (k == r->next) ? 6.0f : 3.0f, c);
+    }
+}

@@ -1,6 +1,11 @@
 #include "ghost.h"
 #include <stdio.h>
 
+// ============================================================
+//  ENREGISTRER ET REJOUER
+// ============================================================
+
+// Note la position de la voiture au temps t du tour (un point toutes les GHOST_STEP secondes)
 void ghost_record(Ghost *g, float t, const Car *c)
 {
     if (t == 0.0f) g->count = 0;                                           // un tour commence : on efface le précédent
@@ -10,6 +15,7 @@ void ghost_record(Ghost *g, float t, const Car *c)
     g->count++;
 }
 
+// Où est le fantôme au temps t ? false s'il n'y en a pas, ou s'il a fini son tour
 bool ghost_at(const Ghost *g, float t, Vec2 *pos, float *heading)
 {
     if (g->count < 2) return false;                              // pas de fantôme
@@ -28,6 +34,11 @@ bool ghost_at(const Ghost *g, float t, Vec2 *pos, float *heading)
     return true;
 }
 
+// ============================================================
+//  SAUVEGARDER
+// ============================================================
+
+// Écrit le fantôme dans un fichier. false si l'écriture a échoué
 // Le fichier : une 1re ligne "temps nombre_de_points", puis une ligne "t x y orientation" par point
 bool ghost_save(const Ghost *g, const char *path)
 {
@@ -44,6 +55,7 @@ bool ghost_save(const Ghost *g, const char *path)
     return fclose(f) == 0;
 }
 
+// Lit un fantôme dans un fichier. Pas de fichier, ou fichier abîmé : pas de fantôme
 void ghost_load(Ghost *g, const char *path)
 {
     g->count = 0;                                // pas de fantôme, tant que tout n'est pas lu
@@ -68,6 +80,3 @@ void ghost_load(Ghost *g, const char *path)
     g->count = n;                                // tout est bon : le fantôme existe
     g->time  = temps;
 }
-
-
-

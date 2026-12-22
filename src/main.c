@@ -5,6 +5,9 @@
 #include "mode_play.h"
 #include "render.h"
 
+// ============================================================
+//  RÉGLAGES ET DONNÉES
+// ============================================================
 
 // Les écrans du jeu : on est toujours dans UN seul de ces états
 typedef enum {
@@ -19,6 +22,7 @@ typedef enum {
 
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
+// Les fichiers des circuits et des voitures, dans l'ordre des menus
 static const char *CIRCUITS[] = { 
     "circuits/ovale.txt", 
     "circuits/virages.txt", 
@@ -39,9 +43,7 @@ static const char *VOITURES[] = {
 _Static_assert(NB_CIRCUITS + 2 <= MENU_MAX, "trop de circuits : augmenter MENU_MAX");
 _Static_assert(NB_VOITURES + 1 <= MENU_MAX, "trop de voitures : augmenter MENU_MAX");
 
-static char noms[NB_CIRCUITS][64];   // lus dans les fichiers (name)
-
-
+// Les menus du jeu
 static Menu menu_principal = {
     .titre   = "CIRCUIT",
     .choix   = { "Jouer", "Entraîner l'IA", "Regarder l'IA", "Quitter" },
@@ -55,8 +57,15 @@ static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer d
 
 static Play play;   // static : une course est grosse (traces de pneus), on la garde hors de la pile
 
-static Car vitrine[NB_VOITURES];  // les voitures montrées dans le menu
+static char    noms[NB_CIRCUITS][64];    // les noms des circuits, lus dans les fichiers (name)
+static Car     vitrine[NB_VOITURES];     // les voitures montrées dans le menu
+static Records records;                  // les meilleurs temps, lus au démarrage
 
+// ============================================================
+//  PRÉPARER LES MENUS
+// ============================================================
+
+// Lit le nom de chaque circuit dans son fichier
 static void load_noms(void)
 {
     for (int i = 0; i < NB_CIRCUITS; i++) {
@@ -78,8 +87,6 @@ static void load_vitrine(void)
     menu_voitures.choix[NB_VOITURES] = "Retour";            // après la boucle
     menu_voitures.n = NB_VOITURES + 1;
 }
-
-static Records records;   // les meilleurs temps, lus au démarrage
 
 // Réécrit les lignes du menu des circuits : le nom, et le record de la voiture v s'il y en a un
 static void update_circuit_menu(int v)
@@ -107,6 +114,11 @@ static int menu_input(Menu *m)
     return -1;
 }
 
+// ============================================================
+//  LE JEU
+// ============================================================
+
+// Ouvre la fenêtre, puis à chaque image : lire les touches et dessiner l'écran en cours
 int main(int argc, char **argv)
 {
     InitWindow(1280, 720, "CIRCUIT");
