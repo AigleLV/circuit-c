@@ -9,6 +9,8 @@
 #include "race.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
+#define PARKING_W 300.0f   // taille du parking, m
+#define PARKING_H 200.0f
 
 // Tout ce qu'il faut pour une course : avant, c'étaient les variables locales de mode_play_run
 typedef struct {
@@ -23,6 +25,7 @@ typedef struct {
     float    accumulator;
     bool     show_hud;
     bool     debug;
+    bool     libre;         // true : le parking, sans circuit ni chrono    
 } Play;
 
 bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur

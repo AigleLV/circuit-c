@@ -42,6 +42,7 @@ typedef struct {
     float cg_height;        // hauteur du centre de gravité, m
     float drive_rear;       // part du moteur envoyée à l'arrière (0 = traction, 1 = propulsion)
     float handbrake_grip;   // adhérence d'un pneu bloqué, en fraction de μ    
+    float turn_reserve;     // volant à fond : part du pneu que les pédales ne peuvent pas prendre (0 à 1)
 } CarParams;
 
 // L'état de la voiture

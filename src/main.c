@@ -1,3 +1,4 @@
+#include <stddef.h>    // NULL
 #include "raylib.h"
 #include "mode_play.h"
 #include "render.h"
@@ -15,7 +16,7 @@ typedef enum {
 
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
-static const char *CIRCUITS[3] = { "circuits/ovale.txt", "circuits/virages.txt", "circuits/chicanes.txt" };
+static const char *CIRCUITS[4] = { "circuits/ovale.txt", "circuits/virages.txt", "circuits/chicanes.txt", NULL };
 static const char *VOITURES[3] = { "voitures/gt.txt", "voitures/drift.txt", "voitures/rallye.txt" };
 
 static Menu menu_principal = {
@@ -25,7 +26,7 @@ static Menu menu_principal = {
     .n       = 4,
 };
 static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE", .choix = { "", "", "", "Retour" }, .n = 4 };   // les noms viennent des fichiers
-static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT", .choix = { "Ovale", "Virages", "Chicanes", "Retour" }, .n = 4 };
+static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT", .choix = { "Ovale", "Virages", "Chicanes", "Parking (entraînement)", "Retour" }, .n = 5 };
 static Menu menu_pause     = { .titre = "PAUSE", .choix = { "Reprendre", "Recommencer", "Menu principal" }, .n = 3 };
 static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer de circuit", "Menu principal" }, .n = 3 };
 
@@ -81,11 +82,11 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_circuits);
             ClearBackground(FOND_MENU);
             render_menu(&menu_circuits, 150);
-            if (c >= 0 && c < 3) {                                          // un des 3 circuits
+            if (c >= 0 && c < 4) {                                          // un des 3 circuits
                 charge = play_start(&play, CIRCUITS[c], VOITURES[voiture]);        // le charger
                 if (charge) etat = ETAT_COURSE;
             }
-            if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;       // Retour
+            if (c == 4 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;       // Retour
         } break;
 
         case ETAT_COURSE:

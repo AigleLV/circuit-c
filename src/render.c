@@ -92,6 +92,34 @@ static void draw_curb(const Track *t, float d0, float d1)
     }
 }
 
+// Le parking. largeur et hauteur sont en pixels ; le point (0, 0) est au milieu
+static void draw_parking(float largeur, float hauteur)
+{
+    const float m = PIXELS_PER_METER;            // 1 mètre, en pixels
+    DrawRectangleV((Vector2){ -largeur / 2.0f, -hauteur / 2.0f }, (Vector2){ largeur, hauteur }, DARKGRAY);
+
+    // 1. Les places de parking, contre les murs du haut et du bas : une ligne tous les 3 m
+    for (float x = -largeur / 2.0f + 6.0f * m; x <= largeur / 2.0f - 6.0f * m; x += 3.0f * m) {
+        DrawLineEx((Vector2){ x, -hauteur / 2.0f }, (Vector2){ x, -hauteur / 2.0f + 7.0f * m }, 3.0f, RAYWHITE);
+        DrawLineEx((Vector2){ x,  hauteur / 2.0f }, (Vector2){ x,  hauteur / 2.0f - 7.0f * m }, 3.0f, RAYWHITE);
+    }
+
+    // 2. Trois ronds, pour tourner autour en glisse
+    for (int k = -1; k <= 1; k++) {
+        Vector2 c = { k * 60.0f * m, -30.0f * m };
+        DrawRing(c, 15.0f * m, 15.4f * m, 0.0f, 360.0f, 72, YELLOW);
+        DrawCircleV(c, 0.6f * m, ORANGE);
+    }
+
+    // 3. La ligne d'accélération et de freinage : une marque tous les 25 m
+    float y = 50.0f * m;
+    for (int d = 0; d <= 250; d += 25) {
+        float x = -125.0f * m + d * m;
+        DrawLineEx((Vector2){ x, y - 6.0f * m }, (Vector2){ x, y + 6.0f * m }, 4.0f, d % 100 == 0 ? YELLOW : RAYWHITE);
+        DrawText(TextFormat("%d m", d), (int)x + 8, (int)(y + 6.5f * m), 20, RAYWHITE);
+    }
+}
+
 static RenderTexture2D sol;        // l'image du terrain, dans la mémoire de la carte graphique
 static Vector2         sol_coin;   // où la poser dans le monde : son coin haut-gauche, en pixels
 
@@ -110,20 +138,26 @@ void render_terrain_init(const Terrain *t, const Track *tr)
     BeginTextureMode(sol);                  // à partir d'ici, on dessine DANS l'image
         ClearBackground(DARKGREEN);         // 1. l'herbe partout
         BeginMode2D(cam);
-            for (int k = 0; k < tr->sand_count; k++) {                              // 2. le sable
-                DrawCircleV(to_screen(tr->sand[k].center), tr->sand[k].radius * PIXELS_PER_METER, BEIGE);      // rayon en PIXELS
+            if (tr == NULL) {
+                draw_parking(largeur, hauteur);
+            } 
+            else {
+                for (int k = 0; k < tr->sand_count; k++) {                              // 2. le sable
+                    DrawCircleV(to_screen(tr->sand[k].center), tr->sand[k].radius * PIXELS_PER_METER, BEIGE);      // rayon en PIXELS
+                }
+                float demi = tr->width / 2.0f;
+                draw_curb(tr, -demi - CURB_WIDTH, -demi);                               // 3. vibreur gauche
+                draw_curb(tr, demi, demi + CURB_WIDTH);                                                //    vibreur droit
+                render_track(tr);                                                       // 4. la piste
             }
-            float demi = tr->width / 2.0f;
-            draw_curb(tr, -demi - CURB_WIDTH, -demi);                               // 3. vibreur gauche
-            draw_curb(tr, demi, demi + CURB_WIDTH);                                                //    vibreur droit
-            render_track(tr);                                                       // 4. la piste
 
             float mur = ceilf(WALL_WIDTH / TERRAIN_CELL) * TERRAIN_CELL * PIXELS_PER_METER;   // 5. les murs
             DrawRectangleV(sol_coin, (Vector2){ largeur, mur }, GRAY);                         // haut
             DrawRectangleV((Vector2){ sol_coin.x, sol_coin.y + hauteur - mur }, (Vector2){ largeur, mur }, GRAY);   // bas
             DrawRectangleV(sol_coin, (Vector2){ mur, hauteur }, GRAY);                         // gauche
             DrawRectangleV((Vector2){ sol_coin.x + largeur - mur, sol_coin.y }, (Vector2){ mur, hauteur }, GRAY);   // droite
-        EndMode2D();
+        
+            EndMode2D();
     EndTextureMode();                       // fin : on dessine de nouveau à l'écran
 }
 
@@ -311,7 +345,7 @@ void render_hud(const Car *c, CarInput in)
 
     DrawRectangle(5, 5, 330, 9 * h + 10, Fade(BLACK, 0.5f));   // fond semi-transparent
 
-    DrawText(TextFormat("Vitesse  : %.0f km/h", car_forward_speed(c) * 3.6f), x, y, 20, RAYWHITE);
+    DrawText(TextFormat("Vitesse  : %.0f km/h", vec2_len(c->vel) * 3.6f), x, y, 20, RAYWHITE);
     y += h;
     DrawText(TextFormat("Roues    : %+.1f deg", c->steer * RAD2DEG), x, y, 20, RAYWHITE);
     y += h;

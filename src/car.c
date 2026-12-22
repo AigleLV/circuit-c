@@ -65,6 +65,7 @@ void car_init(Car *c, Vec2 pos, float heading)
     c->params.cg_height = 0.5f;
     c->params.drive_rear = 0.5f;
     c->params.handbrake_grip = 0.8f;
+    c->params.turn_reserve = 0.4f;    
 }
 
 // Un réglage du fichier : son nom, et l'adresse du champ où ranger la valeur
@@ -103,6 +104,7 @@ bool car_params_load(CarParams *p, const char *path)
         { "steer_ref_speed", &lu.steer_ref_speed }, { "grip_front",      &lu.grip_front },
         { "grip_rear",       &lu.grip_rear },       { "cornering_front", &lu.cornering_front },
         { "cornering_rear",  &lu.cornering_rear },  { "handbrake_grip",  &lu.handbrake_grip },
+        { "turn_reserve",    &lu.turn_reserve },
     };
     const int n = sizeof reglages / sizeof reglages[0];   // nombre de cases du tableau
 
@@ -162,6 +164,7 @@ void car_update(Car *c, CarInput in, float dt)
     float v_long = vec2_dot(c->vel, avant);
     float v_lat  = vec2_dot(c->vel, droite);                // vitesse de glisse vers la droite
     float w      = c->yaw_rate;
+    float vitesse = vec2_len(c->vel);            // vitesse totale, dans n'importe quelle direction 
 
     // ---- 2. Volant progressif ----
     float rapport      = fabsf(v_long) / p->steer_ref_speed;
@@ -176,8 +179,11 @@ void car_update(Car *c, CarInput in, float dt)
     // ---- 3. Forces longitudinales, séparées par origine ----
     float F_moteur = in.throttle * p->engine_force;       // passe par les pneus moteurs
     float F_frein  = 0.0f;                                 // passe par les 4 pneus (positif = freine)
-    if (in.brake > 0.0f && v_long > 0.5f) F_frein   = in.brake * p->brake_force;
-    else if (in.brake > 0.0f)             F_moteur -= in.brake * p->reverse_force;
+    if (in.brake > 0.0f) {
+        if      (v_long > 0.5f)                    F_frein   =  in.brake * p->brake_force;     // on avance : on freine
+        else if (v_long < -p->max_reverse - 0.5f)  F_frein   = -in.brake * p->brake_force;     // on recule trop vite : on freine aussi
+        else if (v_long > -p->max_reverse)         F_moteur -=  in.brake * p->reverse_force;   // marche arrière
+    }
     float F_resist = -p->drag * v_long * fabsf(v_long);   // air + roulement : agit sur la caisse
     if (v_long > 0.0f) F_resist -= p->rolling;
     if (v_long < 0.0f) F_resist += p->rolling;
@@ -206,8 +212,11 @@ void car_update(Car *c, CarInput in, float dt)
     // b) cercle de friction
     float max_avant   = p->grip_front * c->ground_grip_front * poids_avant;
     float max_arriere = p->grip_rear  * c->ground_grip_rear  * poids_arriere;
-    Fx_avant   = clampf(Fx_avant,   -max_avant,   max_avant);
-    Fx_arriere = clampf(Fx_arriere, -max_arriere, max_arriere);
+    float reserve      = p->turn_reserve * fabsf(in.steer);             // 0 en ligne droite : on garde tout le freinage
+    float part_avant_x = clampf(1.0f - reserve, 0.0f, 1.0f);
+    float part_arr_x   = (F_frein > 0.0f) ? clampf(1.0f - 2.0f * reserve, 0.0f, 1.0f) : 1.0f;
+    Fx_avant   = clampf(Fx_avant,   -max_avant   * part_avant_x, max_avant   * part_avant_x);
+    Fx_arriere = clampf(Fx_arriere, -max_arriere * part_arr_x,   max_arriere * part_arr_x);
     float lat_max_avant   = sqrtf(fmaxf(max_avant   * max_avant   - Fx_avant   * Fx_avant,   0.0f));
     float lat_max_arriere = sqrtf(fmaxf(max_arriere * max_arriere - Fx_arriere * Fx_arriere, 0.0f));
 
@@ -232,7 +241,7 @@ void car_update(Car *c, CarInput in, float dt)
     // e) on garde les forces et l'état des pneus pour l'affichage
     c->fx_front = Fx_avant;    c->fy_front = F_avant;
     c->fx_rear  = Fx_arriere;  c->fy_rear  = F_arriere;
-    bool assez_vite = fabsf(v_long) > 2.0f;   // en dessous : modèle de l'étape 2, pas de vraie glisse
+    bool assez_vite = vitesse > 2.0f; // en dessous : modèle de l'étape 2, pas de vraie glisse
     c->sliding_front = assez_vite && (Fx_avant * Fx_avant + F_avant * F_avant > 0.98f * max_avant * max_avant);
     c->sliding_rear  = assez_vite && (bloque || Fx_arriere * Fx_arriere + F_arriere * F_arriere > 0.98f * max_arriere * max_arriere);
 
@@ -248,13 +257,12 @@ void car_update(Car *c, CarInput in, float dt)
     bool lache           = (in.throttle == 0.0f && in.brake == 0.0f);
     bool change_de_signe = (ancienne > 0.0f && v_long < 0.0f) || (ancienne < 0.0f && v_long > 0.0f);
     if (lache && change_de_signe) v_long = 0.0f;
-    if (v_long < -p->max_reverse) v_long = -p->max_reverse;
     c->accel = (v_long - ancienne) / dt;
     v_lat += F_lat / c->params.mass * dt;
     w     += couple / c->params.inertia * dt;
 
     // ---- 9. Basse vitesse : on reprend le modèle de l'étape 2 ----
-    float k = clampf((fabsf(v_long) - 2.0f) / 3.0f, 0.0f, 1.0f);   // 0 sous 2 m/s, 1 au-dessus de 5 m/s
+    float k = clampf((vitesse - 1.0f) / 2.0f, 0.0f, 1.0f);   // 0 sous 1 m/s, 1 au-dessus de 3 m/s
     float w_etape2 = v_long * tanf(c->steer) / empattement;
     w     = k * w + (1.0f - k) * w_etape2;
     v_lat = k * v_lat;

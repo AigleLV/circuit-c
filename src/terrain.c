@@ -32,6 +32,7 @@ static float dist_point_segment(Vec2 p, Vec2 a, Vec2 b)
     Vec2 proche = vec2_add(a, vec2_scale(ab, k)); // le point du segment le plus proche de p
     return vec2_len(vec2_sub(p, proche));
 }
+
 // Le centre de la case (x, y), en mètres
 static Vec2 cell_center(const Terrain *t, int x, int y)
 {
@@ -116,6 +117,27 @@ bool terrain_build(Terrain *t, const Track *tr)
     return true;
 }
 
+// Un parking : de l'asphalte partout, et des murs autour. Le point (0, 0) est au milieu
+bool terrain_build_parking(Terrain *t, float largeur, float hauteur)
+{
+    t->origin = (Vec2){ -largeur / 2.0f, -hauteur / 2.0f };      // le coin haut-gauche
+    t->w = (int)ceilf(largeur / TERRAIN_CELL);
+    t->h = (int)ceilf(hauteur / TERRAIN_CELL);
+    t->cells = malloc(t->w * t->h * sizeof *t->cells);
+    if (t->cells == NULL) {
+        terrain_free(t);
+        return false;
+    }
+
+    int mur = (int)ceilf(WALL_WIDTH / TERRAIN_CELL);             // épaisseur du mur, en cases
+    for (int y = 0; y < t->h; y++) {
+        for (int x = 0; x < t->w; x++) {
+            bool au_bord = x < mur || y < mur || x >= t->w - mur || y >= t->h - mur;
+            t->cells[y * t->w + x] = au_bord ? SURF_WALL : SURF_ASPHALT;
+        }
+    }
+    return true;
+}
 Surface terrain_at(const Terrain *t, Vec2 pos)
 {
     int x = (int)floorf((pos.x - t->origin.x) / TERRAIN_CELL);

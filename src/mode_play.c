@@ -36,28 +36,41 @@ static void place_on_grid(Car *car, const Track *t)
 
 bool play_start(Play *p, const char *circuit, const char *voiture)
 {
-    if (!track_load(&p->track, circuit)) return false;      // le message d'erreur est déjà affiché
-    if (!terrain_build(&p->terrain, &p->track)) {
-        fprintf(stderr, "Erreur : plus de mémoire pour le terrain\n");
-        track_free(&p->track);           // ce qui a déjà réussi doit être libéré
-        return false;
+    p->libre = (circuit == NULL);                           // pas de circuit : le parking
+    if (p->libre) {
+        p->track = (Track){ 0 };                            // un circuit vide : aucun point
+        if (!terrain_build_parking(&p->terrain, PARKING_W, PARKING_H)) {
+            fprintf(stderr, "Erreur : plus de mémoire pour le parking\n");
+            return false;
+        }
+        render_terrain_init(&p->terrain, NULL);             // NULL : dessine un parking
+    } 
+    else {
+        if (!track_load(&p->track, circuit)) return false;      // le message d'erreur est déjà affiché
+        if (!terrain_build(&p->terrain, &p->track)) {
+            fprintf(stderr, "Erreur : plus de mémoire pour le terrain\n");
+            track_free(&p->track);           // ce qui a déjà réussi doit être libéré
+            return false;
+        }
+        render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
+        printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
     }
-    render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
-    printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
 
-    p->voiture = voiture;
+    p->voiture  = voiture;
     p->zoom     = 1.0f;
-    p->show_hud = false;      // le HUD technique : TAB pour l'afficher
+    p->show_hud = p->libre;     // affiché d'office au parking, TAB sinon
     p->debug    = false;
     play_restart(p);
     return true;
 }
 
+
 void play_restart(Play *p)
 {
-    place_on_grid(&p->car, &p->track);
-    car_params_load(&p->car.params, p->voiture);   // APRÈS car_init, qui remet les valeurs par défaut    
-    race_init(&p->race, &p->track, &p->car);
+    if (p->libre) car_init(&p->car, (Vec2){ 0.0f, 0.0f }, 0.0f);   // au milieu du parking, cap 0
+    else          place_on_grid(&p->car, &p->track);
+    car_params_load(&p->car.params, p->voiture);   // APRÈS car_init, qui remet les valeurs par défaut
+    if (!p->libre) race_init(&p->race, &p->track, &p->car);
     skids_init(&p->skids);
     p->accumulator = 0.0f;
 }
@@ -81,7 +94,7 @@ bool play_update(Play *p)
         terrain_sense(&p->terrain, &p->car);
         car_update(&p->car, p->input, DT);
         terrain_collide(&p->terrain, &p->car);
-        if (race_update(&p->race, &p->track, &p->terrain, &p->car, DT)
+        if (!p->libre && race_update(&p->race, &p->track, &p->terrain, &p->car, DT)
             && p->race.laps == PLAY_LAPS) {
             fini = true;                                     // le dernier tour vient de finir
         }
@@ -99,11 +112,14 @@ void play_draw(const Play *p)
         render_skids(&p->skids);
         render_car(&p->car);
         if (p->debug) {
-            render_track_debug(&p->track);
             render_car_debug(&p->car);
-            render_race_debug(&p->track, &p->race);
+            if (!p->libre) {
+                render_track_debug(&p->track);
+                render_race_debug(&p->track, &p->race);
+            }
         }
     render_end_world();                          // ce qui suit reste fixe à l'écran
+    if (!p->libre) render_race_hud(&p->race);                       // ce qui suit reste fixe à l'écran
     render_race_hud(&p->race);
     if (p->show_hud) {
         render_hud(&p->car, p->input);
