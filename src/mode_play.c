@@ -1,4 +1,3 @@
-#include <math.h>      // atan2f
 #include <stdio.h>     // printf
 #include "raylib.h"
 
@@ -6,12 +5,9 @@
 #include "car.h"
 #include "render.h"
 #include "skid.h"
-#include "track.h"
-#include "terrain.h"
+#include "world.h"
 #include "race.h"
 #include "records.h"
-
-#define DT (1.0f / 120.0f)   // pas de temps de la physique : 120 fois par seconde
 
 // ============================================================
 //  OUTILS
@@ -30,19 +26,10 @@ static CarInput read_keyboard(void)
     return in;
 }
 
-// Place la voiture 8 m derrière la ligne de départ, dans le sens de la piste
-static void place_on_grid(Car *car, const Track *t)
-{
-    const TrackPoint *depart = &t->pts[0];
-    Vec2  pos = vec2_sub(depart->pos, vec2_scale(depart->tangent, 8.0f));   // 8 m en arrière
-    float cap = atan2f(depart->tangent.y, depart->tangent.x);              // l'angle de la tangente
-    car_init(car, pos, cap);
-}
-
 // Le fichier du fantôme de ce circuit avec cette voiture : "fantomes/Ovale_GT.txt"
 static void ghost_path(const Play *p, char *buf, int size)
 {
-    snprintf(buf, size, "%s/%s_%s.txt", GHOST_DIR, p->track.name, p->car.params.name);
+    snprintf(buf, size, "%s/%s_%s.txt", GHOST_DIR, p->world.track.name, p->car.params.name);
 }
 
 // ============================================================
@@ -54,22 +41,17 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
 {
     p->libre = (circuit == NULL);                           // pas de circuit : le parking
     if (p->libre) {
-        p->track = (Track){ 0 };                            // un circuit vide : aucun point
-        if (!terrain_build_parking(&p->terrain, PARKING_W, PARKING_H)) {
+        p->world.track = (Track){ 0 };                            // un circuit vide : aucun point
+        if (!terrain_build_parking(&p->world.terrain, PARKING_W, PARKING_H)) {
             fprintf(stderr, "Erreur : plus de mémoire pour le parking\n");
             return false;
         }
-        render_terrain_init(&p->terrain, NULL);             // NULL : dessine un parking
+        render_terrain_init(&p->world.terrain, NULL);             // NULL : dessine un parking
     } 
     else {
-        if (!track_load(&p->track, circuit)) return false;      // le message d'erreur est déjà affiché
-        if (!terrain_build(&p->terrain, &p->track)) {
-            fprintf(stderr, "Erreur : plus de mémoire pour le terrain\n");
-            track_free(&p->track);           // ce qui a déjà réussi doit être libéré
-            return false;
-        }
-        render_terrain_init(&p->terrain, &p->track);            // le décor, dessiné une seule fois
-        printf("Circuit %s : %.0f m\n", p->track.name, p->track.length);
+        if (!world_load(&p->world, circuit)) return false;      // le message d'erreur est déjà affiché
+        render_terrain_init(&p->world.terrain, &p->world.track);            // le décor, dessiné une seule fois
+        printf("Circuit %s : %.0f m\n", p->world.track.name, p->world.track.length);
     }
     
     p->voiture  = voiture;
@@ -89,9 +71,9 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
 void play_restart(Play *p)
 {
     if (p->libre) car_init(&p->car, (Vec2){ 0.0f, 0.0f }, 0.0f);   // au milieu du parking, cap 0
-    else          place_on_grid(&p->car, &p->track);
+    else world_place(&p->world, &p->car);
     car_params_load(&p->car.params, p->voiture);   // APRÈS car_init, qui remet les valeurs par défaut
-    if (!p->libre) race_init(&p->race, &p->track, &p->car);
+    if (!p->libre) race_init(&p->race, &p->world.track, &p->car);
     skids_init(&p->skids);
     p->accumulator = 0.0f;
     p->new_record  = false;
@@ -113,12 +95,10 @@ bool play_update(Play *p, Records *rs)
     bool fini = false;
     p->accumulator += GetFrameTime();
     if (p->accumulator > 0.25f) p->accumulator = 0.25f;
-    while (p->accumulator >= DT && !fini) {
-        terrain_sense(&p->terrain, &p->car);
-        car_update(&p->car, p->input, DT);
-        terrain_collide(&p->terrain, &p->car);
-        if (!p->libre && race_update(&p->race, &p->track, &p->terrain, &p->car, DT)) {   // un tour vient de finir
-            if (p->race.last_valid && records_update(rs, p->track.name, p->car.params.name, p->race.last_lap)) {
+    while (p->accumulator >= WORLD_DT && !fini) {
+        world_step(&p->world, &p->car, p->input);
+        if (!p->libre && race_update(&p->race, &p->world.track, &p->world.terrain, &p->car, WORLD_DT)) {   // un tour vient de finir
+            if (p->race.last_valid && records_update(rs, p->world.track.name, p->car.params.name, p->race.last_lap)) {
                 p->new_record = true;
                 records_save(rs, RECORDS_FILE);              // tout de suite : rien n'est perdu
             }
@@ -133,7 +113,7 @@ bool play_update(Play *p, Records *rs)
             if (p->race.laps == PLAY_LAPS) fini = true;      // c'était le dernier tour
         }
         if (!p->libre) ghost_record(&p->trace, p->race.lap_time, &p->car);   // APRÈS race_update
-        p->accumulator -= DT;
+        p->accumulator -= WORLD_DT;
     }
     skids_update(&p->skids, &p->car);
     return fini;
@@ -159,8 +139,8 @@ void play_draw(const Play *p)
         if (p->debug) {
             render_car_debug(&p->car);
             if (!p->libre) {
-                render_track_debug(&p->track);
-                render_race_debug(&p->track, &p->race);
+                render_track_debug(&p->world.track);
+                render_race_debug(&p->world.track, &p->race);
             }
         }
     render_end_world();                          // ce qui suit reste fixe à l'écran
@@ -175,6 +155,5 @@ void play_draw(const Play *p)
 void play_free(Play *p)
 {
     render_terrain_free();                       // la texture du sol (créée en dernier)
-    terrain_free(&p->terrain);                   // la grille du terrain
-    track_free(&p->track);                       // les points de la piste (chargés en premier)
+    world_free(&p->world);
 }

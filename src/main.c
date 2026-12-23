@@ -1,4 +1,7 @@
 #include <stdio.h>     // snprintf
+#include <string.h>
+#include "headless.h"
+
 #include "records.h"
 #include <stddef.h>    // NULL
 #include "raylib.h"
@@ -26,7 +29,9 @@ typedef enum {
 static const char *CIRCUITS[] = { 
     "circuits/ovale.txt", 
     "circuits/virages.txt", 
-    "circuits/chicanes.txt" 
+    "circuits/chicanes.txt",
+    "circuits/grand.txt",
+    "circuits/dragon.txt"
 };
 
 static const char *VOITURES[] = { 
@@ -121,6 +126,10 @@ static int menu_input(Menu *m)
 // Ouvre la fenêtre, puis à chaque image : lire les touches et dessiner l'écran en cours
 int main(int argc, char **argv)
 {
+    if (argc > 1 && strcmp(argv[1], "--headless") == 0) {        // ./bin/circuit --headless [circuit] : sans fenêtre
+        return headless_run(argc > 2 ? argv[2] : CIRCUITS[0], VOITURES[0]);
+    }
+
     InitWindow(1280, 720, "CIRCUIT");
     SetTargetFPS(60);
     SetExitKey(KEY_NULL);                     // Échap ne ferme plus la fenêtre : c'est la touche pause
@@ -186,8 +195,8 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_resultats);
             play_draw(&play);
             render_dim();
-            render_results(&play.race, play.track.name, PLAY_LAPS);
-            render_record(records_get(&records, play.track.name, play.car.params.name), play.new_record, 435);
+            render_results(&play.race, play.world.track.name, PLAY_LAPS);
+            render_record(records_get(&records, play.world.track.name, play.car.params.name), play.new_record, 435);
             render_menu(&menu_resultats, 470);
             if (c == 0) { play_restart(&play); etat = ETAT_COURSE; }                             // Recommencer
             if (c == 1) { play_free(&play); charge = false; update_circuit_menu(voiture); etat = ETAT_CHOIX_CIRCUIT; }         // Changer de circuit

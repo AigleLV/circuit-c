@@ -4,11 +4,10 @@
 #include <stdbool.h>
 #include "car.h"
 #include "skid.h"
-#include "track.h"
-#include "terrain.h"
 #include "race.h"
 #include "records.h"
 #include "ghost.h"
+#include "world.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
 #define PARKING_W 300.0f   // taille du parking, m
@@ -16,8 +15,7 @@
 
 // Tout ce qu'il faut pour une course : avant, c'étaient les variables locales de mode_play_run
 typedef struct {
-    Track    track;
-    Terrain  terrain;
+    World    world;         // le circuit et son terrain
     Car      car;
     Race     race;
     Skids    skids;

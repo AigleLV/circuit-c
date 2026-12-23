@@ -27,6 +27,14 @@ build/%.o: src/%.c
 run: $(BIN)
 	./$(BIN) $(CIRCUIT)
 
+# La simulation seule, compilée SANS raylib : si un de ces fichiers en dépend, ça ne compile pas
+SIM := $(filter-out src/main.c src/mode_play.c src/render.c, $(SRC))
+
+sim:
+	@mkdir -p bin
+	$(CC) -Wall -Wextra -Werror -std=c11 -O2 -Iinclude $(SIM) tests/sim.c -lm -o bin/sim
+	./bin/sim
+
 debug: CFLAGS  += -g -O0 -fsanitize=address,undefined
 debug: LDFLAGS += -fsanitize=address,undefined
 debug: clean $(BIN)
@@ -37,4 +45,4 @@ clean:
 # -MMD -MP génère des fichiers .d : si un .h change, les .c qui l'incluent sont recompilés.
 -include $(OBJ:.o=.d)
 
-.PHONY: all run debug clean
+.PHONY: all run sim debug clean

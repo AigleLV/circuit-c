@@ -411,11 +411,11 @@ Le « cerveau » de l'IA n'est qu'une liste d'environ 530 nombres (les **poids**
 **Objectif :** `./bin/circuit --headless` simule une minute de course en quelques
 millisecondes, et la voiture « voit » la piste grâce à des capteurs.
 
-- [ ] Vérifier qu'aucun fichier de simulation n'inclut `raylib.h`
+- [x] Vérifier qu'aucun fichier de simulation n'inclut `raylib.h`
       (bonus : une cible `make` qui compile la simulation **sans** `-lraylib` pour le prouver)
-- [ ] Un `World` (circuit + terrain) partagé **en lecture seule** et des `Car` indépendantes
+- [x] Un `World` (circuit + terrain) partagé **en lecture seule** et des `Car` indépendantes
       → plusieurs voitures sur la même piste, sans collisions entre elles
-- [ ] Lire les arguments de la ligne de commande (`argc` / `argv`)
+- [x] Lire les arguments de la ligne de commande (`argc` / `argv`)
 - [ ] **Raycasts** : 9 rayons de −90° à +90° partant de la voiture ; on avance pas à pas
       jusqu'à sortir de l'asphalte → distance normalisée entre 0 et 1
 - [ ] Autres entrées : vitesse, vitesse latérale (glisse), vitesse de rotation,
@@ -423,9 +423,9 @@ millisecondes, et la voiture « voit » la piste grâce à des capteurs.
 - [ ] **Progression** : projeter la position sur la ligne centrale → abscisse `s`
       (attention au passage de la ligne d'arrivée !)
 - [ ] Dessiner les rayons en mode debug
-- [ ] Test de **déterminisme** : deux simulations avec les mêmes entrées ⇒ positions finales
+- [x] Test de **déterminisme** : deux simulations avec les mêmes entrées ⇒ positions finales
       strictement identiques (`==` sur les `float`)
-- [ ] Mesurer la vitesse : combien de pas de simulation par seconde ? (`clock()`)
+- [x] Mesurer la vitesse : combien de pas de simulation par seconde ? (`clock()`)
 
 **Notions :** architecture découplée, `argc` / `argv`, `const` correctness, mesure de
 performance, déterminisme des calculs flottants.
