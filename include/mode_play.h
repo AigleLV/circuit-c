@@ -35,6 +35,7 @@ typedef struct {
     bool      ia;           // true : c'est le cerveau qui conduit
     int       numero;       // le numéro du cerveau : c'est aussi sa graine
     NeuralNet cerveau;
+    bool      sauve;        // true : ce cerveau est dans le fichier    
 } Play;
 
 bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur

@@ -1,6 +1,10 @@
 #include <math.h>      // tanhf
 #include <stdlib.h>    // calloc, free
+#include <stdio.h>     // fopen, fwrite, fread
+#include <string.h>    // memcmp
 #include "nn.h"
+
+static const char SIGNATURE[4] = { 'N', 'N', '0', '1' };      // les 4 premiers octets d'un fichier de cerveau
 
 // Prépare un réseau : retient la taille des couches, et réserve la place des poids (tous à 0). false si erreur
 bool nn_create(NeuralNet *nn, int n_layers, const int *sizes)
@@ -68,3 +72,43 @@ void nn_forward(const NeuralNet *nn, const float *in, float *out)
     }
     for (int i = 0; i < nn->sizes[nn->n_layers - 1]; i++) out[i] = avant[i];
 }
+
+// Écrit le réseau en binaire : la signature, la taille des couches, puis tous les poids. false si l'écriture a échoué
+bool nn_save(const NeuralNet *nn, const char *path)
+{
+    FILE *f = fopen(path, "wb");                              // w : écrire, b : binaire
+    if (f == NULL) return false;
+    fwrite(SIGNATURE,     1,                     4,            f);
+    fwrite(&nn->n_layers, sizeof nn->n_layers,   1,            f);
+    fwrite(nn->sizes,     sizeof nn->sizes[0],   nn->n_layers, f);     // les tailles des couches
+    fwrite(nn->params,    sizeof nn->params[0],  nn->n_params, f);     // les poids
+    bool ok = !ferror(f);                                     // une écriture a-t-elle échoué ? (disque plein…)
+    if (fclose(f) != 0) ok = false;
+    return ok;
+}
+
+// Relit un réseau dans le même ordre. En cas d'erreur, nn reste vide. false si le fichier est absent ou abîmé
+bool nn_load(NeuralNet *nn, const char *path)
+{
+    *nn = (NeuralNet){ 0 };
+    FILE *f = fopen(path, "rb");                              // r : lire, b : binaire
+    if (f == NULL) return false;
+
+    char signature[4];
+    int  n = 0;
+    int  sizes[NN_MAX_LAYERS];
+    bool ok = fread(signature, 1, 4, f) == 4 && memcmp(signature, SIGNATURE, 4) == 0;       // un fichier de cerveau ?
+    ok = ok && fread(&n, sizeof n, 1, f) == 1 && n >= 2 && n <= NN_MAX_LAYERS;              // combien de couches ?
+    ok = ok && fread(sizes, sizeof sizes[0], n, f) == (size_t)n;                            // leurs tailles
+    ok = ok && nn_create(nn, n, sizes);                                                     // la place des poids
+    ok = ok && fread(nn->params, sizeof nn->params[0], nn->n_params, f) == (size_t)nn->n_params;   // les poids
+    for (int i = 0; ok && i < nn->n_params; i++) ok = isfinite(nn->params[i]);              // de vrais nombres, tous ?
+    fclose(f);
+    if (!ok) nn_free(nn);
+    return ok;
+}
+
+
+
+
+

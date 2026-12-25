@@ -41,6 +41,7 @@ static void new_brain(Play *p, int numero)
     rng_seed(&r, numero);
     nn_random(&p->cerveau, &r);
     p->numero = numero;
+    p->sauve  = false;
 }
 
 // ============================================================
@@ -118,6 +119,15 @@ bool play_update(Play *p, Records *rs)
         new_brain(p, p->numero + 1);
         play_restart(p);
     }
+    if (IsKeyPressed(KEY_S) && p->ia) {                     // S : sauvegarder ce cerveau
+        MakeDirectory(AI_DIR);
+        p->sauve = nn_save(&p->cerveau, AI_FILE);
+    }
+    if (IsKeyPressed(KEY_L) && p->ia && ai_load(&p->cerveau, AI_FILE)) {     // L : reprendre le cerveau sauvegardé
+        p->numero = 0;
+        p->sauve  = true;
+        play_restart(p);
+    }
 
     p->zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
     if (p->zoom < 0.2f) p->zoom = 0.2f;
@@ -192,7 +202,7 @@ void play_draw(const Play *p)
         render_inputs(entrees, &p->progress, &p->world.track);
     }
 
-    if (p->ia) render_ai(p->numero, p->progress.total);
+    if (p->ia) render_ai(p->numero, p->progress.total, p->sauve);
     if (p->show_hud) {
         render_hud(&p->car, p->input);
         render_telemetry(&p->car);

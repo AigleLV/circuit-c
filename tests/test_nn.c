@@ -2,6 +2,26 @@
 #include <stdio.h>
 #include "nn.h"
 
+// Un cerveau sauvegardé puis relu doit avoir EXACTEMENT les mêmes poids
+static bool test_save(void)
+{
+    const int tailles[] = { 13, 16, 16, 2 };
+    NeuralNet a, b = { 0 };
+    Rng r;
+    if (!nn_create(&a, 4, tailles)) return false;
+    rng_seed(&r, 6);
+    nn_random(&a, &r);
+
+    bool ok = nn_save(&a, "bin/test.bin") && nn_load(&b, "bin/test.bin") && a.n_params == b.n_params;
+    for (int i = 0; ok && i < a.n_params; i++) {
+        if (a.params[i] != b.params[i]) ok = false;
+    }
+    remove("bin/test.bin");                     // le fichier ne sert plus
+    nn_free(&a);
+    nn_free(&b);
+    return ok;
+}
+
 int main(void)
 {
     // 2 entrées, 2 neurones cachés, 1 sortie. -1 = faux, +1 = vrai
@@ -37,5 +57,7 @@ int main(void)
     }
     nn_free(&nn);
     printf("XOR : %s\n", faux == 0 ? "OK" : "ERREUR");
-    return faux == 0 ? 0 : 1;
+    bool relu = test_save();
+    printf("Sauvegarde : %s\n", relu ? "OK" : "ERREUR");
+    return (faux == 0 && relu) ? 0 : 1;
 }

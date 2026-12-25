@@ -19,5 +19,7 @@ bool nn_create(NeuralNet *nn, int n_layers, const int *sizes);        // tous le
 void nn_free(NeuralNet *nn);                                          // rend la mémoire
 void nn_random(NeuralNet *nn, Rng *r);                                // tire tous les poids au hasard
 void nn_forward(const NeuralNet *nn, const float *in, float *out);    // calcule les sorties à partir des entrées
+bool nn_save(const NeuralNet *nn, const char *path);                  // écrit le réseau dans un fichier ; false si erreur
+bool nn_load(NeuralNet *nn, const char *path);                        // crée un réseau à partir d'un fichier ; false si absent ou abîmé
 
 #endif

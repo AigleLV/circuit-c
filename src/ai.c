@@ -7,6 +7,20 @@ bool ai_create(NeuralNet *nn)
     return nn_create(nn, 4, tailles);
 }
 
+// Remplace nn par le cerveau du fichier. false, et nn inchangé, si le fichier ne va pas
+bool ai_load(NeuralNet *nn, const char *path)
+{
+    NeuralNet lu;
+    if (!nn_load(&lu, path)) return false;
+    if (lu.sizes[0] != SENSOR_COUNT || lu.sizes[lu.n_layers - 1] != AI_OUTPUTS) {   // pas un cerveau pour cette voiture
+        nn_free(&lu);
+        return false;
+    }
+    nn_free(nn);                                 // l'ancien cerveau : sa mémoire est rendue…
+    *nn = lu;                                    // … et le nouveau prend sa place
+    return true;
+}
+
 // Le cerveau regarde la piste et décide : volant, gaz ou frein
 CarInput ai_drive(const NeuralNet *nn, const World *w, const Car *c, const Progress *p)
 {

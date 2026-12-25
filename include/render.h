@@ -59,6 +59,7 @@ void render_race_debug(const Track *t, const Race *r);          // les portes (l
 void render_rays(const Car *c, const float rays[SENSOR_RAYS]);  // ce que voit la voiture
 void render_progress(const Track *t, const Car *c, const Progress *p);   // où est la voiture le long de la piste
 void render_inputs(const float in[SENSOR_COUNT], const Progress *p, const Track *t);   // les chiffres de l'IA, en bas à gauche
-void render_ai(int numero, float total);                         // l'IA conduit : quel cerveau, et ses mètres parcourus
+void render_ai(int numero, float total, bool sauve);             // l'IA conduit : quel cerveau, et ses mètres parcourus
+
 
 #endif
