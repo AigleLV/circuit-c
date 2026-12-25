@@ -8,6 +8,7 @@
 #include "records.h"
 #include "ghost.h"
 #include "world.h"
+#include "progress.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
 #define PARKING_W 300.0f   // taille du parking, m
@@ -18,6 +19,7 @@ typedef struct {
     World    world;         // le circuit et son terrain
     Car      car;
     Race     race;
+    Progress progress;      // où en est la voiture sur le circuit
     Skids    skids;
     Ghost    trace;         // le tour en cours, en train de s'enregistrer
     Ghost    ghost;         // le meilleur tour : c'est lui qu'on rejoue    

@@ -74,7 +74,10 @@ void play_restart(Play *p)
     if (p->libre) car_init(&p->car, (Vec2){ 0.0f, 0.0f }, 0.0f);   // au milieu du parking, cap 0
     else world_place(&p->world, &p->car);
     car_params_load(&p->car.params, p->voiture);   // APRÈS car_init, qui remet les valeurs par défaut
-    if (!p->libre) race_init(&p->race, &p->world.track, &p->car);
+    if (!p->libre) {
+        race_init(&p->race, &p->world.track, &p->car);
+        progress_init(&p->progress, &p->world.track, p->car.pos);
+    }
     skids_init(&p->skids);
     p->accumulator = 0.0f;
     p->new_record  = false;
@@ -98,6 +101,7 @@ bool play_update(Play *p, Records *rs)
     if (p->accumulator > 0.25f) p->accumulator = 0.25f;
     while (p->accumulator >= WORLD_DT && !fini) {
         world_step(&p->world, &p->car, p->input);
+        if (!p->libre) progress_update(&p->progress, &p->world.track, p->car.pos);
         if (!p->libre && race_update(&p->race, &p->world.track, &p->world.terrain, &p->car, WORLD_DT)) {   // un tour vient de finir
             if (p->race.last_valid && records_update(rs, p->world.track.name, p->car.params.name, p->race.last_lap)) {
                 p->new_record = true;
@@ -146,10 +150,18 @@ void play_draw(const Play *p)
             if (!p->libre) {
                 render_track_debug(&p->world.track);
                 render_race_debug(&p->world.track, &p->race);
+                render_progress(&p->world.track, &p->car, &p->progress);
             }
         }
     render_end_world();                          // ce qui suit reste fixe à l'écran
     if (!p->libre) render_race_hud(&p->race);
+    
+    if (p->debug && !p->libre) {
+        float entrees[SENSOR_COUNT];
+        sensors_read(&p->world, &p->car, &p->progress, entrees);
+        render_inputs(entrees, &p->progress, &p->world.track);
+    }
+
     if (p->show_hud) {
         render_hud(&p->car, p->input);
         render_telemetry(&p->car);

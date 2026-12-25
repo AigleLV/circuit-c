@@ -416,13 +416,13 @@ millisecondes, et la voiture « voit » la piste grâce à des capteurs.
 - [x] Un `World` (circuit + terrain) partagé **en lecture seule** et des `Car` indépendantes
       → plusieurs voitures sur la même piste, sans collisions entre elles
 - [x] Lire les arguments de la ligne de commande (`argc` / `argv`)
-- [ ] **Raycasts** : 9 rayons de −90° à +90° partant de la voiture ; on avance pas à pas
+- [x] **Raycasts** : 9 rayons de −90° à +90° partant de la voiture ; on avance pas à pas
       jusqu'à sortir de l'asphalte → distance normalisée entre 0 et 1
-- [ ] Autres entrées : vitesse, vitesse latérale (glisse), vitesse de rotation,
+- [x] Autres entrées : vitesse, vitesse latérale (glisse), vitesse de rotation,
       angle entre la voiture et la direction de la piste
-- [ ] **Progression** : projeter la position sur la ligne centrale → abscisse `s`
+- [x] **Progression** : projeter la position sur la ligne centrale → abscisse `s`
       (attention au passage de la ligne d'arrivée !)
-- [ ] Dessiner les rayons en mode debug
+- [x] Dessiner les rayons en mode debug
 - [x] Test de **déterminisme** : deux simulations avec les mêmes entrées ⇒ positions finales
       strictement identiques (`==` sur les `float`)
 - [x] Mesurer la vitesse : combien de pas de simulation par seconde ? (`clock()`)

@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include <math.h>
 
 // Avance depuis pos dans la direction angle, jusqu'à sortir de la piste. Renvoie la distance, en m
 static float cast_ray(const Terrain *t, Vec2 pos, float angle)
@@ -26,6 +27,30 @@ void sensors_rays(const World *w, const Car *c, float out[SENSOR_RAYS])
         out[i] = d / SENSOR_RANGE;
     }
 }
+
+// Ramène v entre -1 et 1 : max devient 1, et ce qui dépasse est coupé
+static float normalize(float v, float max)
+{
+    return fmaxf(-1.0f, fminf(1.0f, v / max));
+}
+
+// Les 13 entrées de l'IA : les 9 rayons, puis vitesse, glisse, rotation et angle avec la piste
+void sensors_read(const World *w, const Car *c, const Progress *p, float out[SENSOR_COUNT])
+{
+    sensors_rays(w, c, out);                                  // cases 0 à 8
+
+    Vec2  avant  = vec2_from_angle(c->heading);
+    Vec2  droite = { -avant.y, avant.x };
+    Vec2  piste  = w->track.pts[p->i].tangent;                // la direction de la piste, là où est la voiture
+    float angle  = atan2f(vec2_dot(piste, droite), vec2_dot(piste, avant));   // > 0 : la piste part à droite
+
+    out[SENSOR_RAYS]     = normalize(car_forward_speed(c), SENSOR_MAX_SPEED);
+    out[SENSOR_RAYS + 1] = normalize(vec2_dot(c->vel, droite), SENSOR_MAX_SLIDE);      // glisse
+    out[SENSOR_RAYS + 2] = normalize(c->yaw_rate, SENSOR_MAX_YAW);                     // rotation
+    out[SENSOR_RAYS + 3] = normalize(angle, 3.14159265f);
+}
+
+
 
 
 

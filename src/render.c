@@ -526,7 +526,30 @@ void render_rays(const Car *c, const float rays[SENSOR_RAYS])
     }
 }
 
+// Un trait violet de la voiture à la ligne centrale, et la direction de la piste à cet endroit
+void render_progress(const Track *t, const Car *c, const Progress *p)
+{
+    const TrackPoint *q = &t->pts[p->i];
+    Vec2 devant = vec2_add(q->pos, vec2_scale(q->tangent, 6.0f));      // 6 m plus loin, dans le sens de la piste
+    DrawLineEx(to_screen(c->pos), to_screen(q->pos), 2.0f, MAGENTA);
+    DrawLineEx(to_screen(q->pos), to_screen(devant), 4.0f, MAGENTA);
+    DrawCircleV(to_screen(q->pos), 5.0f, MAGENTA);
+}
 
+// Les chiffres de l'IA en bas à gauche : la progression, puis les 4 entrées qui ne sont pas des rayons
+void render_inputs(const float in[SENSOR_COUNT], const Progress *p, const Track *t)
+{
+    const char *noms[4] = { "Vitesse", "Glisse", "Rotation", "Angle" };
+    const int   h = 22;                                    // hauteur d'une ligne
+    int y = GetScreenHeight() - 6 * h - 10;
+
+    DrawRectangle(5, y - 10, 330, 6 * h + 15, Fade(BLACK, 0.5f));
+    DrawText(TextFormat("Position : %.0f / %.0f m", p->s, t->length), 15, y, 20, RAYWHITE);
+    DrawText(TextFormat("Parcouru : %.0f m", p->total), 15, y + h, 20, RAYWHITE);
+    for (int k = 0; k < 4; k++) {
+        DrawText(TextFormat("%s : %+.2f", noms[k], in[SENSOR_RAYS + k]), 15, y + (k + 2) * h, 20, LIGHTGRAY);
+    }
+}
 
 
 
