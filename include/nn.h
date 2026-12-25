@@ -2,6 +2,7 @@
 #define NN_H
 
 #include <stdbool.h>
+#include "rng.h"
 
 #define NN_MAX_LAYERS  8     // nombre max de couches
 #define NN_MAX_NEURONS 64    // nombre max de neurones dans une couche
@@ -16,6 +17,7 @@ typedef struct {
 
 bool nn_create(NeuralNet *nn, int n_layers, const int *sizes);        // tous les poids à 0 ; false si erreur
 void nn_free(NeuralNet *nn);                                          // rend la mémoire
+void nn_random(NeuralNet *nn, Rng *r);                                // tire tous les poids au hasard
 void nn_forward(const NeuralNet *nn, const float *in, float *out);    // calcule les sorties à partir des entrées
 
 #endif

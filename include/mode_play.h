@@ -9,6 +9,7 @@
 #include "ghost.h"
 #include "world.h"
 #include "progress.h"
+#include "nn.h"
 
 #define PLAY_LAPS 3   // une course = 3 tours
 #define PARKING_W 300.0f   // taille du parking, m
@@ -31,6 +32,9 @@ typedef struct {
     bool     debug;
     bool     new_record;    // un record a été battu pendant cette course
     bool     libre;         // true : le parking, sans circuit ni chrono    
+    bool      ia;           // true : c'est le cerveau qui conduit
+    int       numero;       // le numéro du cerveau : c'est aussi sa graine
+    NeuralNet cerveau;
 } Play;
 
 bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur

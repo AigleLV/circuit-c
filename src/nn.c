@@ -28,6 +28,20 @@ void nn_free(NeuralNet *nn)
     nn->params = NULL;
 }
 
+// Tire tous les poids au hasard (Xavier) : plus un neurone a d'entrées, plus ses poids sont petits
+void nn_random(NeuralNet *nn, Rng *r)
+{
+    float *w = nn->params;
+    for (int l = 1; l < nn->n_layers; l++) {
+        int   n   = nn->sizes[l - 1];                         // nombre d'entrées de chaque neurone de cette couche
+        float max = 1.0f / sqrtf(n);
+        for (int k = 0; k < nn->sizes[l] * (n + 1); k++) {    // tous les poids et biais de la couche
+            *w = rng_float(r, -max, max);
+            w++;                                              // case suivante
+        }
+    }
+}
+
 // UN neurone : chaque entrée fois son poids, plus le biais, le tout écrasé entre -1 et 1
 static float neuron(const float *w, const float *in, int n)
 {

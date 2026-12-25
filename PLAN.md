@@ -461,13 +461,13 @@ typedef struct {
 - [x] `nn_create` / `nn_free` (tailles de couches quelconques)
 - [x] `nn_forward(const NeuralNet *nn, const float *in, float *out)` :
       produit matrice × vecteur + biais + activation
-- [ ] Initialisation aléatoire (Xavier : uniforme dans ±1/√(nb d'entrées de la couche))
-- [ ] Ton propre **générateur aléatoire** avec graine (`rng.c`, algorithme xorshift) :
+- [x] Initialisation aléatoire (Xavier : uniforme dans ±1/√(nb d'entrées de la couche))
+- [x] Ton propre **générateur aléatoire** avec graine (`rng.c`, algorithme xorshift) :
       `rand()` n'est ni rapide ni reproductible d'une machine à l'autre
 - [ ] `nn_save` / `nn_load` en binaire (`fwrite` / `fread`) dans `brains/`
 - [x] Test : un petit réseau aux poids choisis **à la main** calcule XOR (`tests/test_nn.c`)
 - [x] **Normaliser** toutes les entrées entre −1 et 1 (sinon la vitesse en m/s écrase tout le reste)
-- [ ] Brancher : capteurs → `nn_forward` → `CarInput` → `car_update`
+- [x] Brancher : capteurs → `nn_forward` → `CarInput` → `car_update`
 
 **Notions C :** arithmétique de pointeurs, allocation de tailles variables, fichiers binaires.
 **Notions ML :** neurone, poids, biais, fonction d'activation, propagation avant,

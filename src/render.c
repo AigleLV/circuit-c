@@ -551,5 +551,17 @@ void render_inputs(const float in[SENSOR_COUNT], const Progress *p, const Track 
     }
 }
 
+// Quand l'IA conduit : le numéro du cerveau et les mètres parcourus, en bas au milieu
+void render_ai(int numero, float total)
+{
+    const char *txt    = TextFormat("Cerveau n° %d : %d m", numero, (int)total);
+    const char *touche = "I : reprendre le volant    N : cerveau suivant";
+    int cx = GetScreenWidth() / 2;
+    int y  = GetScreenHeight() - 80;
+    DrawRectangle(cx - 270, y - 10, 540, 75, Fade(BLACK, 0.5f));
+    DrawText(txt, cx - MeasureText(txt, 30) / 2, y, 30, YELLOW);
+    DrawText(touche, cx - MeasureText(touche, 20) / 2, y + 36, 20, LIGHTGRAY);
+}
+
 
 

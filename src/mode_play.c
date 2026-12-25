@@ -9,6 +9,7 @@
 #include "race.h"
 #include "records.h"
 #include "sensors.h"
+#include "ai.h"
 
 // ============================================================
 //  OUTILS
@@ -33,6 +34,15 @@ static void ghost_path(const Play *p, char *buf, int size)
     snprintf(buf, size, "%s/%s_%s.txt", GHOST_DIR, p->world.track.name, p->car.params.name);
 }
 
+// Donne au cerveau des poids au hasard. Le numéro sert de graine : le cerveau 12 est toujours le même
+static void new_brain(Play *p, int numero)
+{
+    Rng r;
+    rng_seed(&r, numero);
+    nn_random(&p->cerveau, &r);
+    p->numero = numero;
+}
+
 // ============================================================
 //  LA COURSE
 // ============================================================
@@ -54,7 +64,15 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
         render_terrain_init(&p->world.terrain, &p->world.track);            // le décor, dessiné une seule fois
         printf("Circuit %s : %.0f m\n", p->world.track.name, p->world.track.length);
     }
-    
+
+    if (!ai_create(&p->cerveau)) {
+        fprintf(stderr, "Erreur : plus de mémoire pour le cerveau\n");
+        play_free(p);
+        return false;
+    }
+    new_brain(p, 1);
+    p->ia       = false;        // au début, c'est toi qui conduis
+
     p->voiture  = voiture;
     p->zoom     = 1.0f;
     p->show_hud = p->libre;     // affiché d'office au parking, TAB sinon
@@ -91,6 +109,16 @@ bool play_update(Play *p, Records *rs)
     if (IsKeyPressed(KEY_TAB)) p->show_hud = !p->show_hud;
     if (IsKeyPressed(KEY_A))   p->debug    = !p->debug;     // A en QWERTY = touche Q en AZERTY
     if (IsKeyPressed(KEY_R))   play_restart(p);             // R : on recommence la course
+    
+    if (IsKeyPressed(KEY_I) && !p->libre) {                 // I : l'IA prend le volant, ou te le rend
+        p->ia = !p->ia;
+        play_restart(p);
+    }
+    if (IsKeyPressed(KEY_N) && p->ia) {                     // N : cerveau suivant
+        new_brain(p, p->numero + 1);
+        play_restart(p);
+    }
+
     p->zoom *= 1.0f + 0.1f * GetMouseWheelMove();           // molette : +10 % par cran
     if (p->zoom < 0.2f) p->zoom = 0.2f;
     if (p->zoom > 3.0f) p->zoom = 3.0f;
@@ -100,14 +128,16 @@ bool play_update(Play *p, Records *rs)
     p->accumulator += GetFrameTime();
     if (p->accumulator > 0.25f) p->accumulator = 0.25f;
     while (p->accumulator >= WORLD_DT && !fini) {
+        if (p->ia) p->input = ai_drive(&p->cerveau, &p->world, &p->car, &p->progress);   // l'IA décide 120 fois par seconde
         world_step(&p->world, &p->car, p->input);
         if (!p->libre) progress_update(&p->progress, &p->world.track, p->car.pos);
         if (!p->libre && race_update(&p->race, &p->world.track, &p->world.terrain, &p->car, WORLD_DT)) {   // un tour vient de finir
-            if (p->race.last_valid && records_update(rs, p->world.track.name, p->car.params.name, p->race.last_lap)) {
+            bool compte = p->race.last_valid && !p->ia;      // les tours de l'IA ne battent pas tes records
+            if (compte && records_update(rs, p->world.track.name, p->car.params.name, p->race.last_lap)) {
                 p->new_record = true;
                 records_save(rs, RECORDS_FILE);              // tout de suite : rien n'est perdu
             }
-            if (p->race.last_valid && (p->ghost.time == 0.0f || p->race.last_lap < p->ghost.time)) {   // 1er tour valide, ou meilleur
+            if (compte && (p->ghost.time == 0.0f || p->race.last_lap < p->ghost.time)) {   // 1er tour valide, ou meilleur
                 p->trace.time = p->race.last_lap;
                 p->ghost      = p->trace;            // copie tout le tour d'un coup
                 char path[128];
@@ -162,6 +192,7 @@ void play_draw(const Play *p)
         render_inputs(entrees, &p->progress, &p->world.track);
     }
 
+    if (p->ia) render_ai(p->numero, p->progress.total);
     if (p->show_hud) {
         render_hud(&p->car, p->input);
         render_telemetry(&p->car);
@@ -173,4 +204,5 @@ void play_free(Play *p)
 {
     render_terrain_free();                       // la texture du sol (créée en dernier)
     world_free(&p->world);
+    nn_free(&p->cerveau);
 }
