@@ -23,6 +23,7 @@ bool        terrain_build(Terrain *t, const Track *track);   // false si plus de
 bool        terrain_build_parking(Terrain *t, float largeur, float hauteur);   // asphalte entouré de murs, en mètres 
 Surface     terrain_at(const Terrain *t, Vec2 pos);          // la surface à cet endroit
 void        terrain_free(Terrain *t);
+bool        surface_on_track(Surface s);                      // asphalte ou vibreur
 const char *surface_name(Surface s);                          // "asphalte", "herbe"…
 void        terrain_sense(const Terrain *t, Car *c);          // le sol sous les 4 roues → la voiture
 bool        terrain_collide(const Terrain *t, Car *c);        // repousse la voiture hors des murs ; true si choc

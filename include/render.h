@@ -6,6 +6,7 @@
 #include "track.h"
 #include "terrain.h"
 #include "race.h"
+#include "sensors.h"
 
 // Les fonctions sont dans le même ordre que dans render.c
 
@@ -53,5 +54,8 @@ void render_record(float record, bool nouveau, int y);          // le record, ce
 void render_car_debug(const Car *c);                            // vitesse et accélération, en flèches
 void render_track_debug(const Track *t);                        // les points de contrôle, avec leur numéro
 void render_race_debug(const Track *t, const Race *r);          // les portes (la prochaine en jaune)
+
+// ---- Rayon de l'IA ----
+void render_rays(const Car *c, const float rays[SENSOR_RAYS]);  // ce que voit la voiture
 
 #endif

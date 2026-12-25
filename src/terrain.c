@@ -173,6 +173,12 @@ Surface terrain_at(const Terrain *t, Vec2 pos)
     return t->cells[y * t->w + x];
 }
 
+// Cette surface fait-elle partie de la piste ?
+bool surface_on_track(Surface s)
+{
+    return s == SURF_ASPHALT || s == SURF_CURB;           // l'asphalte ou un vibreur
+}
+
 // Le nom d'une surface, pour l'afficher
 const char *surface_name(Surface s)
 {

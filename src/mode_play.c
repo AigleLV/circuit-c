@@ -8,6 +8,7 @@
 #include "world.h"
 #include "race.h"
 #include "records.h"
+#include "sensors.h"
 
 // ============================================================
 //  OUTILS
@@ -138,6 +139,10 @@ void play_draw(const Play *p)
         render_car(&p->car);
         if (p->debug) {
             render_car_debug(&p->car);
+            float rays[SENSOR_RAYS];
+            sensors_rays(&p->world, &p->car, rays);
+            render_rays(&p->car, rays);
+
             if (!p->libre) {
                 render_track_debug(&p->world.track);
                 render_race_debug(&p->world.track, &p->race);

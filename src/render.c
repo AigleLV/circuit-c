@@ -511,3 +511,22 @@ void render_race_debug(const Track *t, const Race *r)
         DrawLineEx(bord(g, demi, -1.0f), bord(g, demi, +1.0f), (k == r->next) ? 6.0f : 3.0f, c);
     }
 }
+
+// Les rayons de la voiture : vert = loin du bord, orange = plus près, rouge = tout près
+void render_rays(const Car *c, const float rays[SENSOR_RAYS])
+{
+    for (int i = 0; i < SENSOR_RAYS; i++) {
+        Vec2 dir = vec2_from_angle(c->heading + sensors_ray_angle(i));
+        Vec2 fin = vec2_add(c->pos, vec2_scale(dir, rays[i] * SENSOR_RANGE));    // là où le rayon s'est arrêté
+        Color couleur = GREEN;
+        if (rays[i] < 0.15f) couleur = ORANGE;
+        if (rays[i] < 0.04f) couleur = RED;
+        DrawLineEx(to_screen(c->pos), to_screen(fin), 2.0f, couleur);
+        DrawCircleV(to_screen(fin), 5.0f, couleur);
+    }
+}
+
+
+
+
+

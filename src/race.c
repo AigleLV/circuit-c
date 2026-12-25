@@ -39,12 +39,6 @@ static int sector_end(const Race *r, int k)
     return (k + 1) * r->cp_count / RACE_SECTORS % r->cp_count;
 }
 
-// Cette surface fait-elle partie de la piste ?
-static bool on_track(Surface s)
-{
-    return s == SURF_ASPHALT || s == SURF_CURB;           // l'asphalte ou un vibreur
-}
-
 // Fait avancer la course de dt secondes : chrono, portes, secteurs, tour valide ou non. true : un tour vient de finir
 bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, float dt)
 {
@@ -56,7 +50,7 @@ bool race_update(Race *r, const Track *t, const Terrain *ter, const Car *car, fl
     car_wheels(car, roues);
     int dehors = 0;
     for (int i = 0; i < 4; i++) {
-        if (!on_track(terrain_at(ter, roues[i]))) dehors++;
+        if (!surface_on_track(terrain_at(ter, roues[i]))) dehors++;
     }
     if (dehors == 4) r->valid = false;
 
