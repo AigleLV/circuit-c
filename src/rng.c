@@ -1,4 +1,5 @@
 #include "rng.h"
+#include <math.h>      // sqrtf, logf, cosf
 
 // Choisit la graine, puis mélange un peu : deux graines voisines donnent des suites sans rapport
 void rng_seed(Rng *r, uint32_t seed)
@@ -25,3 +26,14 @@ float rng_float(Rng *r, float min, float max)
     float k = (rng_next(r) >> 8) / 16777216.0f;  // entre 0 et 1 : on garde 24 bits, puis on divise par 2^24
     return min + k * (max - min);
 }
+
+// Un nombre autour de 0, souvent petit et rarement grand (méthode de Box-Muller)
+float rng_gauss(Rng *r)
+{
+    float u = 1.0f - rng_float(r, 0.0f, 1.0f);   // jamais 0, car logf(0) n'existe pas
+    float v = rng_float(r, 0.0f, 1.0f);
+    return sqrtf(-2.0f * logf(u)) * cosf(6.2831853f * v);
+}
+
+
+

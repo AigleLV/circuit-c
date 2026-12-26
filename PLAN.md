@@ -492,14 +492,14 @@ après génération. Tu regardes l'IA progresser en direct.
       − pénalités (temps dans l'herbe ou le sable, chocs contre les murs)
 - [x] Arrêter tôt une voiture coincée (aucun progrès pendant 3 s) ou qui roule à l'envers :
       l'entraînement va beaucoup plus vite
-- [ ] Sélection par **tournoi** : on tire k cerveaux au hasard, le meilleur devient parent
-- [ ] **Croisement** uniforme : chaque poids vient du parent A ou du parent B
-- [ ] **Mutation** gaussienne : chaque poids a p % de chances de recevoir un bruit `N(0, σ)`
+- [x] Sélection par **tournoi** : on tire k cerveaux au hasard, le meilleur devient parent
+- [x] **Croisement** uniforme : chaque poids vient du parent A ou du parent B
+- [x] **Mutation** gaussienne : chaque poids a p % de chances de recevoir un bruit `N(0, σ)`
       (méthode de Box-Muller pour tirer une gaussienne)
-- [ ] **Élitisme** : les 5 meilleurs passent tels quels à la génération suivante
+- [x] **Élitisme** : les 5 meilleurs passent tels quels à la génération suivante
 - [ ] Mode visuel : toute la génération à l'écran (semi-transparente), la meilleure en couleur
 - [ ] Contrôle du temps : ×1, ×10, max (headless pur)
-- [ ] Sauvegarder le meilleur cerveau à chaque génération, et un journal `logs/train.csv`
+- [x] Sauvegarder le meilleur cerveau à chaque génération, et un journal `logs/train.csv`
       (génération, fitness max, fitness moyenne, graine, hyperparamètres)
 - [ ] Afficher la **courbe d'apprentissage** dans le HUD
 - [ ] Mode « Regarder l'IA » : charger un cerveau sauvegardé et le regarder piloter

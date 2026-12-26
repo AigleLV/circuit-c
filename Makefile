@@ -43,6 +43,7 @@ test:
 
 # Entraîner l'IA, sans fenêtre
 train: $(BIN)
+	@mkdir -p brains
 	./$(BIN) --train $(CIRCUIT)
 
 

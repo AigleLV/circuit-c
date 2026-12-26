@@ -1,5 +1,6 @@
 #include <stdio.h>
-#include <string.h>    // memset
+#include <stdlib.h>    // qsort
+#include <string.h>    // memset, memcpy
 #include "evo.h"
 
 // ============================================================
@@ -17,7 +18,7 @@ bool evo_create(Evolution *e, const char *voiture, uint32_t graine)
 
     rng_seed(&e->rng, graine);
     for (int i = 0; i < EVO_POP; i++) {
-        if (!ai_create(&e->pop[i].nn)) {
+        if (!ai_create(&e->pop[i].nn) || !ai_create(&e->enfants[i])) {
             fprintf(stderr, "Erreur : plus de mémoire pour les cerveaux\n");
             evo_free(e);
             return false;
@@ -31,7 +32,10 @@ bool evo_create(Evolution *e, const char *voiture, uint32_t graine)
 // Rend la mémoire de tous les cerveaux
 void evo_free(Evolution *e)
 {
-    for (int i = 0; i < EVO_POP; i++) nn_free(&e->pop[i].nn);
+    for (int i = 0; i < EVO_POP; i++) {
+        nn_free(&e->pop[i].nn);
+        nn_free(&e->enfants[i]);
+    }
 }
 
 // ============================================================
@@ -86,6 +90,72 @@ bool evo_step(Evolution *e, const World *w)
     e->time += WORLD_DT;
     return en_vie > 0 && e->time < EVO_TIME;
 }
+
+// ============================================================
+//  ÉVOLUER
+// ============================================================
+
+// Pour qsort : négatif si x doit passer avant y. Ici, le meilleur score d'abord
+static int compare(const void *x, const void *y)
+{
+    const Agent *a = x;
+    const Agent *b = y;
+    if (a->fitness > b->fitness) return -1;
+    if (a->fitness < b->fitness) return 1;
+    return 0;
+}
+
+// Le tournoi : on tire 5 voitures au hasard, la meilleure gagne et devient parent
+static const Agent *tournament(Evolution *e)
+{
+    const Agent *best = &e->pop[rng_next(&e->rng) % EVO_POP];
+    for (int k = 1; k < EVO_TOURNAMENT; k++) {
+        const Agent *a = &e->pop[rng_next(&e->rng) % EVO_POP];
+        if (a->fitness > best->fitness) best = a;
+    }
+    return best;
+}
+
+// Fabrique un enfant : chaque poids vient d'un des deux parents, puis change parfois un peu
+static void make_child(NeuralNet *enfant, const NeuralNet *a, const NeuralNet *b, Rng *r)
+{
+    for (int k = 0; k < enfant->n_params; k++) {
+        // 1. Croisement : pile, le poids du parent a ; face, celui du parent b
+        if (rng_float(r, 0.0f, 1.0f) < 0.5f) enfant->params[k] = a->params[k];
+        else                                 enfant->params[k] = b->params[k];
+
+        // 2. Mutation : une fois sur dix, on ajoute un petit nombre au hasard
+        if (rng_float(r, 0.0f, 1.0f) < EVO_MUT_RATE) enfant->params[k] += EVO_MUT_SIZE * rng_gauss(r);
+    }
+}
+
+// Remplace la population par la génération suivante
+void evo_next(Evolution *e)
+{
+    // 1. On trie : la meilleure voiture dans la case 0
+    qsort(e->pop, EVO_POP, sizeof e->pop[0], compare);
+
+    // 2. On remplit les 200 cerveaux de la génération suivante
+    for (int i = 0; i < EVO_POP; i++) {
+        NeuralNet *enfant = &e->enfants[i];
+        if (i < EVO_ELITE) {                             // les 5 meilleurs : copiés tels quels
+            memcpy(enfant->params, e->pop[i].nn.params, enfant->n_params * sizeof enfant->params[0]);
+        } else {                                         // les autres : deux parents, un enfant
+            const Agent *a = tournament(e);
+            const Agent *b = tournament(e);
+            make_child(enfant, &a->nn, &b->nn, &e->rng);
+        }
+    }
+
+    // 3. On échange : les enfants prennent le volant, les anciens cerveaux seront réécrits la prochaine fois
+    for (int i = 0; i < EVO_POP; i++) {
+        NeuralNet ancien = e->pop[i].nn;
+        e->pop[i].nn     = e->enfants[i];
+        e->enfants[i]    = ancien;
+    }
+    e->generation++;
+}
+
 
 // ============================================================
 //  RÉSULTATS

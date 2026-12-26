@@ -3,9 +3,10 @@
 #include "train.h"
 #include "evo.h"
 
-#define GRAINE 1       // change la graine : une autre population, un autre entraînement
+#define GRAINE      1      // change la graine : une autre population, un autre entraînement
+#define GENERATIONS 40     // combien de générations
 
-// Fait rouler une génération sans fenêtre, et affiche les scores
+// Entraîne l'IA sans fenêtre, et sauvegarde le meilleur cerveau
 int train_run(const char *circuit, const char *voiture)
 {
     static Evolution evo;                                // static : gros tableau, hors de la pile
@@ -16,17 +17,25 @@ int train_run(const char *circuit, const char *voiture)
         return 1;
     }
 
+    bool    ok    = true;                                // le dernier cerveau a-t-il pu être sauvegardé ?
     clock_t debut = clock();
-    evo_start(&evo, &w);
-    while (evo_step(&evo, &w)) { }                       // tout le travail est dans evo_step
-    double calcul = (double)(clock() - debut) / CLOCKS_PER_SEC;
+    while (evo.generation <= GENERATIONS) {
+        evo_start(&evo, &w);                             // toutes les voitures au départ
+        while (evo_step(&evo, &w)) { }                   // tout le travail est dans evo_step
 
-    const Agent *best = evo_best(&evo);
-    printf("%s, génération %d : %.1f s de course, calculées en %.2f s\n", w.track.name, evo.generation, evo.time, calcul);
-    printf("Meilleur score : %.0f (%.0f m, %.1f s hors piste)\n", best->fitness, best->best, best->off);
-    printf("Score moyen    : %.0f\n", evo_mean(&evo));
+        const Agent *best = evo_best(&evo);
+        if (evo.generation == 1 || evo.generation % 5 == 0) {
+            printf("Génération %3d : meilleur %5.0f (%.0f m, %.1f s hors piste), moyenne %4.0f\n",
+                   evo.generation, best->fitness, best->best, best->off, evo_mean(&evo));
+        }
+        ok = nn_save(&best->nn, AI_FILE);                // à chaque génération : on peut arrêter quand on veut
+        evo_next(&evo);                                  // la génération suivante
+    }
+    printf("%s : %.1f s de calcul\n", w.track.name, (double)(clock() - debut) / CLOCKS_PER_SEC);
+    if (ok) printf("Meilleur cerveau sauvegardé dans %s\n", AI_FILE);
+    else    fprintf(stderr, "Erreur : impossible d'écrire %s\n", AI_FILE);
 
     evo_free(&evo);
     world_free(&w);
-    return 0;
+    return ok ? 0 : 1;
 }
