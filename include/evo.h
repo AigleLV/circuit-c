@@ -4,6 +4,7 @@
 #include "ai.h"
 
 #define EVO_POP         200      // voitures par génération
+#define EVO_SEED        1        // la graine : change-la pour une autre population, un autre entraînement
 #define EVO_TIME        60.0f    // durée max d'une génération, s
 #define EVO_STUCK       3.0f     // une voiture qui n'avance plus pendant 3 s est arrêtée
 #define EVO_OFF_PENALTY 30.0f    // points perdus par seconde hors de la piste

@@ -7,6 +7,7 @@
 #include "terrain.h"
 #include "race.h"
 #include "sensors.h"
+#include "evo.h"
 
 // Les fonctions sont dans le même ordre que dans render.c
 
@@ -24,6 +25,7 @@ typedef struct {
 // ---- Caméra ----
 void render_begin_world(const Car *suivie, float zoom);         // ce qui suit bouge avec la voiture…
 void render_end_world(void);                                    // … jusqu'ici
+void render_begin_overview(const Terrain *t);                   // pareil, mais on voit tout le circuit
 
 // ---- Sol ----
 void render_track(const Track *t);                              // goudron, lignes blanches, ligne de départ
@@ -60,6 +62,6 @@ void render_rays(const Car *c, const float rays[SENSOR_RAYS]);  // ce que voit l
 void render_progress(const Track *t, const Car *c, const Progress *p);   // où est la voiture le long de la piste
 void render_inputs(const float in[SENSOR_COUNT], const Progress *p, const Track *t);   // les chiffres de l'IA, en bas à gauche
 void render_ai(int numero, float total, bool sauve);             // l'IA conduit : quel cerveau, et ses mètres parcourus
-
+void render_training(const Evolution *e, float meilleur, float moyenne, const char *vitesse, bool sauve);   // le panneau de l'entraînement
 
 #endif

@@ -28,7 +28,7 @@ run: $(BIN)
 	./$(BIN) $(CIRCUIT)
 
 # La simulation seule, compilée SANS raylib : si un de ces fichiers en dépend, ça ne compile pas
-SIM := $(filter-out src/main.c src/mode_play.c src/render.c, $(SRC))
+SIM := $(filter-out src/main.c src/mode_play.c src/mode_train.c src/render.c, $(SRC))
 
 sim:
 	@mkdir -p bin

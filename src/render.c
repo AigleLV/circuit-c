@@ -43,6 +43,20 @@ void render_begin_world(const Car *suivie, float zoom)
     BeginMode2D(cam);
 }
 
+// La même chose, mais la caméra recule assez pour voir tout le terrain
+void render_begin_overview(const Terrain *t)
+{
+    float largeur = t->w * TERRAIN_CELL * PIXELS_PER_METER;       // la taille du terrain, en pixels, sans zoom
+    float hauteur = t->h * TERRAIN_CELL * PIXELS_PER_METER;
+    Vector2 coin  = to_screen(t->origin);
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
+    cam.target = (Vector2){ coin.x + largeur / 2.0f, coin.y + hauteur / 2.0f };      // le milieu du terrain
+    cam.zoom   = fminf(GetScreenWidth() / largeur, GetScreenHeight() / hauteur);     // le plus petit des deux : rien ne dépasse
+    BeginMode2D(cam);
+}
+
+
 // Finit le dessin du monde : ce qui suit reste fixe à l'écran
 void render_end_world(void)
 {
@@ -563,6 +577,30 @@ void render_ai(int numero, float total, bool sauve)
     DrawText(txt, cx - MeasureText(txt, 30) / 2, y, 30, YELLOW);
     DrawText(touche, cx - MeasureText(touche, 20) / 2, y + 36, 20, LIGHTGRAY);
 }
+
+// Le panneau de l'entraînement, en haut au milieu : la génération, et les scores de la précédente
+void render_training(const Evolution *e, float meilleur, float moyenne, const char *vitesse, bool sauve)
+{
+    int en_vie = 0;
+    for (int i = 0; i < EVO_POP; i++) en_vie += e->pop[i].alive;      // true compte pour 1
+
+    int x = GetScreenWidth() / 2 - 260;
+    DrawRectangle(x, 5, 520, 95, Fade(BLACK, 0.5f));
+    DrawText(TextFormat("GÉNÉRATION %d", e->generation), x + 15, 12, 30, YELLOW);
+    DrawText(TextFormat("vitesse %s", vitesse), x + 380, 18, 20, RAYWHITE);
+    DrawText(TextFormat("%d voitures roulent encore, %d s", en_vie, (int)e->time), x + 15, 48, 20, LIGHTGRAY);
+    if (e->generation > 1) {
+        DrawText(TextFormat("Génération %d : meilleur %.0f, moyenne %.0f", e->generation - 1, meilleur, moyenne), x + 15, 73, 20, RAYWHITE);
+    }
+
+    const char *touche = sauve ? "Champion sauvegardé !" : "ESPACE : vitesse    C : caméra    S : sauvegarder    ÉCHAP : menu";
+    int w = MeasureText(touche, 20);
+    int y = GetScreenHeight() - 35;
+    DrawRectangle(GetScreenWidth() / 2 - w / 2 - 15, y - 8, w + 30, 36, Fade(BLACK, 0.5f));
+    DrawText(touche, GetScreenWidth() / 2 - w / 2, y, 20, sauve ? YELLOW : LIGHTGRAY);
+}
+
+
 
 
 

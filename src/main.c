@@ -5,6 +5,7 @@
 #include "records.h"
 #include <stddef.h>    // NULL
 #include "raylib.h"
+#include "mode_train.h"
 #include "mode_play.h"
 #include "render.h"
 #include "train.h"
@@ -21,6 +22,8 @@ typedef enum {
     ETAT_COURSE,          // on roule
     ETAT_PAUSE,           // course figée, menu par-dessus
     ETAT_RESULTATS,       // course finie : les temps
+    ETAT_CHOIX_ENTRAINEMENT,   // sur quel circuit entraîner l'IA
+    ETAT_ENTRAINEMENT,    // l'IA apprend
     ETAT_QUITTER          // la boucle s'arrête
 } Etat;
 
@@ -53,15 +56,17 @@ _Static_assert(NB_VOITURES + 1 <= MENU_MAX, "trop de voitures : augmenter MENU_M
 static Menu menu_principal = {
     .titre   = "CIRCUIT",
     .choix   = { "Jouer", "Entraîner l'IA", "Regarder l'IA", "Quitter" },
-    .bientot = { [1] = true, [2] = true },        // l'IA arrive aux étapes 9 à 11
+    .bientot = { [2] = true },                    // Regarder l'IA : à la 9D
     .n       = 4,
 };
 static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE" };   // rempli par load_vitrine
 static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT" };      // rempli par update_circuit_menu
+static Menu menu_entrainement = { .titre = "ENTRAÎNER L'IA" };     // rempli par load_noms
 static Menu menu_pause     = { .titre = "PAUSE", .choix = { "Reprendre", "Recommencer", "Menu principal" }, .n = 3 };
 static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer de circuit", "Menu principal" }, .n = 3 };
 
 static Play play;   // static : une course est grosse (traces de pneus), on la garde hors de la pile
+static Training training;   // l'entraînement de l'IA (200 voitures)
 
 static char    noms[NB_CIRCUITS][64];    // les noms des circuits, lus dans les fichiers (name)
 static Car     vitrine[NB_VOITURES];     // les voitures montrées dans le menu
@@ -79,7 +84,10 @@ static void load_noms(void)
         bool ok = track_load(&t, CIRCUITS[i]);
         snprintf(noms[i], sizeof noms[i], "%s", ok ? t.name : "(erreur)");
         if (ok) track_free(&t);
+        menu_entrainement.choix[i] = noms[i];
     }
+    menu_entrainement.choix[NB_CIRCUITS] = "Retour";
+    menu_entrainement.n = NB_CIRCUITS + 1;
 }
 
 // Lit les voitures et met leurs noms dans le menu
@@ -158,7 +166,8 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_principal);
             ClearBackground(FOND_MENU);
             render_menu(&menu_principal, 150);
-            if (c == 0) { load_vitrine(); etat = ETAT_CHOIX_VOITURE; }               // Jouer                                   // Jouer
+            if (c == 0) { load_vitrine(); etat = ETAT_CHOIX_VOITURE; }               // Jouer
+            if (c == 1) etat = ETAT_CHOIX_ENTRAINEMENT;                              // Entraîner l'IA
             if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_QUITTER;             // Quitter
         } break;
 
@@ -221,12 +230,28 @@ int main(int argc, char **argv)
             if (c == NB_VOITURES|| IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
         } break;        
 
+        case ETAT_CHOIX_ENTRAINEMENT: {
+            int c = menu_input(&menu_entrainement);
+            ClearBackground(FOND_MENU);
+            render_menu(&menu_entrainement, 150);
+            if (c >= 0 && c < NB_CIRCUITS && training_start(&training, CIRCUITS[c], VOITURES[0])) etat = ETAT_ENTRAINEMENT;
+            if (c == NB_CIRCUITS || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;                  // Retour
+        } break;
+
+        case ETAT_ENTRAINEMENT:
+            training_update(&training);                  // calculer
+            training_draw(&training);                    // dessiner
+            if (IsKeyPressed(KEY_ESCAPE)) { training_free(&training); etat = ETAT_MENU; }
+            break;
+
+
         case ETAT_QUITTER:
             break;
         }
         EndDrawing();
     }
 
+    if (etat == ETAT_ENTRAINEMENT) training_free(&training);
     if (charge) play_free(&play);        // fenêtre fermée en pleine course : on libère quand même
     CloseWindow();
     return 0;

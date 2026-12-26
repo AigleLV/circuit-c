@@ -3,7 +3,6 @@
 #include "train.h"
 #include "evo.h"
 
-#define GRAINE      1      // change la graine : une autre population, un autre entraînement
 #define GENERATIONS 40     // combien de générations
 
 // Entraîne l'IA sans fenêtre, et sauvegarde le meilleur cerveau
@@ -12,7 +11,7 @@ int train_run(const char *circuit, const char *voiture)
     static Evolution evo;                                // static : gros tableau, hors de la pile
     World w;
     if (!world_load(&w, circuit)) return 1;
-    if (!evo_create(&evo, voiture, GRAINE)) {
+    if (!evo_create(&evo, voiture, EVO_SEED)) {
         world_free(&w);
         return 1;
     }
