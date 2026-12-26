@@ -7,6 +7,7 @@
 #include "raylib.h"
 #include "mode_play.h"
 #include "render.h"
+#include "train.h"
 
 // ============================================================
 //  RÉGLAGES ET DONNÉES
@@ -128,6 +129,10 @@ int main(int argc, char **argv)
 {
     if (argc > 1 && strcmp(argv[1], "--headless") == 0) {        // ./bin/circuit --headless [circuit] : sans fenêtre
         return headless_run(argc > 2 ? argv[2] : CIRCUITS[0], VOITURES[0]);
+    }
+    
+    if (argc > 1 && strcmp(argv[1], "--train") == 0) {           // ./bin/circuit --train [circuit] : entraîner l'IA
+        return train_run(argc > 2 ? argv[2] : CIRCUITS[0], VOITURES[0]);
     }
 
     InitWindow(1280, 720, "CIRCUIT");

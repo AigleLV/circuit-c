@@ -464,7 +464,7 @@ typedef struct {
 - [x] Initialisation aléatoire (Xavier : uniforme dans ±1/√(nb d'entrées de la couche))
 - [x] Ton propre **générateur aléatoire** avec graine (`rng.c`, algorithme xorshift) :
       `rand()` n'est ni rapide ni reproductible d'une machine à l'autre
-- [ ] `nn_save` / `nn_load` en binaire (`fwrite` / `fread`) dans `brains/`
+- [x] `nn_save` / `nn_load` en binaire (`fwrite` / `fread`) dans `brains/`
 - [x] Test : un petit réseau aux poids choisis **à la main** calcule XOR (`tests/test_nn.c`)
 - [x] **Normaliser** toutes les entrées entre −1 et 1 (sinon la vitesse en m/s écrase tout le reste)
 - [x] Brancher : capteurs → `nn_forward` → `CarInput` → `car_update`
@@ -488,9 +488,9 @@ après génération. Tu regardes l'IA progresser en direct.
 5. Retour en 2
 ```
 
-- [ ] **Fitness** : distance parcourue le long de la piste (`s`) + bonus par tour complété
+- [x] **Fitness** : distance parcourue le long de la piste (`s`) + bonus par tour complété
       − pénalités (temps dans l'herbe ou le sable, chocs contre les murs)
-- [ ] Arrêter tôt une voiture coincée (aucun progrès pendant 3 s) ou qui roule à l'envers :
+- [x] Arrêter tôt une voiture coincée (aucun progrès pendant 3 s) ou qui roule à l'envers :
       l'entraînement va beaucoup plus vite
 - [ ] Sélection par **tournoi** : on tire k cerveaux au hasard, le meilleur devient parent
 - [ ] **Croisement** uniforme : chaque poids vient du parent A ou du parent B

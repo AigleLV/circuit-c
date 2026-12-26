@@ -41,6 +41,11 @@ test:
 	$(CC) -Wall -Wextra -Werror -std=c11 -O2 -Iinclude $(SIM) tests/test_nn.c -lm -o bin/test_nn
 	./bin/test_nn
 
+# Entraîner l'IA, sans fenêtre
+train: $(BIN)
+	./$(BIN) --train $(CIRCUIT)
+
+
 debug: CFLAGS  += -g -O0 -fsanitize=address,undefined
 debug: LDFLAGS += -fsanitize=address,undefined
 debug: clean $(BIN)
@@ -51,4 +56,4 @@ clean:
 # -MMD -MP génère des fichiers .d : si un .h change, les .c qui l'incluent sont recompilés.
 -include $(OBJ:.o=.d)
 
-.PHONY: all run sim test debug clean
+.PHONY: all run sim train test debug clean
