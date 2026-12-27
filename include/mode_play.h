@@ -38,6 +38,7 @@ typedef struct {
     bool      sauve;        // true : ce cerveau est dans le fichier    
 } Play;
 
+bool play_watch(Play *p);                         // donne le volant au champion de ce circuit et de cette voiture
 bool play_start(Play *p, const char *circuit, const char *voiture);   // charge le circuit et la voiture ; false si erreur
 void play_restart(Play *p);                       // voiture sur la grille, chrono et traces à zéro
 bool play_update(Play *p, Records *rs);           // une image de jeu ; true quand la course est finie

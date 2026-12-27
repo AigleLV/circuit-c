@@ -16,6 +16,9 @@ int train_run(const char *circuit, const char *voiture)
         return 1;
     }
 
+    char path[128];                                      // un fichier par circuit et par voiture
+    ai_path(path, sizeof path, w.track.name, evo.params.name);
+
     bool    ok    = true;                                // le dernier cerveau a-t-il pu être sauvegardé ?
     clock_t debut = clock();
     while (evo.generation <= GENERATIONS) {
@@ -27,12 +30,12 @@ int train_run(const char *circuit, const char *voiture)
             printf("Génération %3d : meilleur %5.0f (%.0f m, %.1f s hors piste), moyenne %4.0f\n",
                    evo.generation, best->fitness, best->best, best->off, evo_mean(&evo));
         }
-        ok = nn_save(&best->nn, AI_FILE);                // à chaque génération : on peut arrêter quand on veut
+        ok = nn_save(&best->nn, path);                // à chaque génération : on peut arrêter quand on veut
         evo_next(&evo);                                  // la génération suivante
     }
     printf("%s : %.1f s de calcul\n", w.track.name, (double)(clock() - debut) / CLOCKS_PER_SEC);
-    if (ok) printf("Meilleur cerveau sauvegardé dans %s\n", AI_FILE);
-    else    fprintf(stderr, "Erreur : impossible d'écrire %s\n", AI_FILE);
+    if (ok) printf("Meilleur cerveau sauvegardé dans %s\n", path);
+    else    fprintf(stderr, "Erreur : impossible d'écrire %s\n", path);
 
     evo_free(&evo);
     world_free(&w);

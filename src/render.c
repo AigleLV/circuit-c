@@ -429,7 +429,7 @@ void render_menu(const Menu *m, int y)
         const char *txt = m->choix[i];
         Color c = RAYWHITE;
         if (m->bientot[i]) {                              // pas encore disponible
-            txt = TextFormat("%s (bientôt)", txt);
+            txt = TextFormat("%s (pas encore entraîné)", txt);
             c   = GRAY;
         }
         if (i == m->sel) {                                // le choix sélectionné
@@ -568,7 +568,7 @@ void render_inputs(const float in[SENSOR_COUNT], const Progress *p, const Track 
 // Quand l'IA conduit : le numéro du cerveau et les mètres parcourus, en bas au milieu (numéro 0 : relu dans le fichier)
 void render_ai(int numero, float total, bool sauve)
 {
-    const char *nom    = (numero == 0) ? "Cerveau favori" : TextFormat("Cerveau n° %d", numero);
+    const char *nom    = (numero == 0) ? "Cerveau sauvegardé" : TextFormat("Cerveau n° %d", numero);
     const char *txt    = TextFormat("%s : %d m%s", nom, (int)total, (sauve && numero != 0) ? "  (sauvegardé)" : "");
     const char *touche = "I : volant    N : suivant    S : sauvegarder    L : favori";
     int cx = GetScreenWidth() / 2;

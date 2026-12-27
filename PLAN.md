@@ -497,12 +497,12 @@ après génération. Tu regardes l'IA progresser en direct.
 - [x] **Mutation** gaussienne : chaque poids a p % de chances de recevoir un bruit `N(0, σ)`
       (méthode de Box-Muller pour tirer une gaussienne)
 - [x] **Élitisme** : les 5 meilleurs passent tels quels à la génération suivante
-- [ ] Mode visuel : toute la génération à l'écran (semi-transparente), la meilleure en couleur
-- [ ] Contrôle du temps : ×1, ×10, max (headless pur)
+- [x] Mode visuel : toute la génération à l'écran (semi-transparente), la meilleure en couleur
+- [x] Contrôle du temps : ×1, ×10, max (headless pur)
 - [x] Sauvegarder le meilleur cerveau à chaque génération, et un journal `logs/train.csv`
       (génération, fitness max, fitness moyenne, graine, hyperparamètres)
 - [ ] Afficher la **courbe d'apprentissage** dans le HUD
-- [ ] Mode « Regarder l'IA » : charger un cerveau sauvegardé et le regarder piloter
+- [x] Mode « Regarder l'IA » : charger un cerveau sauvegardé et le regarder piloter
 
 **Notions C :** tableaux de `struct`, `qsort` et pointeurs de fonctions, `memcpy`.
 **Notions ML :** fonction objectif, exploration vs exploitation, hyperparamètres

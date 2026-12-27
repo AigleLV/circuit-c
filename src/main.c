@@ -9,6 +9,7 @@
 #include "mode_play.h"
 #include "render.h"
 #include "train.h"
+#include "ai.h"
 
 // ============================================================
 //  RÉGLAGES ET DONNÉES
@@ -26,6 +27,9 @@ typedef enum {
     ETAT_ENTRAINEMENT,    // l'IA apprend
     ETAT_QUITTER          // la boucle s'arrête
 } Etat;
+
+// Ce qu'on fait avec la voiture et le circuit choisis. Même ordre que les lignes du menu principal
+typedef enum { MODE_JOUER, MODE_ENTRAINER, MODE_REGARDER } Mode;
 
 #define FOND_MENU (Color){ 20, 24, 30, 255 }   // bleu nuit
 
@@ -56,12 +60,11 @@ _Static_assert(NB_VOITURES + 1 <= MENU_MAX, "trop de voitures : augmenter MENU_M
 static Menu menu_principal = {
     .titre   = "CIRCUIT",
     .choix   = { "Jouer", "Entraîner l'IA", "Regarder l'IA", "Quitter" },
-    .bientot = { [2] = true },                    // Regarder l'IA : à la 9D
     .n       = 4,
 };
 static Menu menu_voitures  = { .titre = "CHOIX DE LA VOITURE" };   // rempli par load_vitrine
 static Menu menu_circuits  = { .titre = "CHOIX DU CIRCUIT" };      // rempli par update_circuit_menu
-static Menu menu_entrainement = { .titre = "ENTRAÎNER L'IA" };     // rempli par load_noms
+static Menu menu_entrainement = { .titre = "" };                   // rempli par load_noms et update_ia_menu
 static Menu menu_pause     = { .titre = "PAUSE", .choix = { "Reprendre", "Recommencer", "Menu principal" }, .n = 3 };
 static Menu menu_resultats = { .titre = "", .choix = { "Recommencer", "Changer de circuit", "Menu principal" }, .n = 3 };
 
@@ -119,6 +122,18 @@ static void update_circuit_menu(int v)
     menu_circuits.n = NB_CIRCUITS + 2;
 }
 
+// Prépare le menu des circuits pour l'IA. Pour la regarder, il faut un champion entraîné avec la voiture v
+static void update_ia_menu(int v, Mode mode)
+{
+    menu_entrainement.titre = (mode == MODE_REGARDER) ? "REGARDER L'IA" : "ENTRAÎNER L'IA";
+    for (int i = 0; i < NB_CIRCUITS; i++) {
+        char path[128];
+        ai_path(path, sizeof path, noms[i], vitrine[v].params.name);
+        menu_entrainement.bientot[i] = (mode == MODE_REGARDER && !FileExists(path));   // pas de champion : grisé
+    }
+}
+
+
 // Flèches haut/bas : bouger la sélection (en boucle). Renvoie le choix validé par Entrée, ou -1
 static int menu_input(Menu *m)
 {
@@ -140,7 +155,7 @@ int main(int argc, char **argv)
     }
     
     if (argc > 1 && strcmp(argv[1], "--train") == 0) {           // ./bin/circuit --train [circuit] : entraîner l'IA
-        return train_run(argc > 2 ? argv[2] : CIRCUITS[0], VOITURES[0]);
+        return train_run(argc > 2 ? argv[2] : CIRCUITS[0], argc > 3 ? argv[3] : VOITURES[0]);
     }
 
     InitWindow(1280, 720, "CIRCUIT");
@@ -152,6 +167,7 @@ int main(int argc, char **argv)
     load_vitrine();
 
     Etat etat   = ETAT_MENU;
+    Mode mode   = MODE_JOUER;            // jouer, entraîner l'IA ou la regarder
     bool charge = false;                 // un circuit est-il chargé dans play ?
     int  voiture = 0;                    // la voiture choisie    
     if (argc > 1) {                      // ./bin/circuit circuits/ovale.txt : directement en course
@@ -166,8 +182,11 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_principal);
             ClearBackground(FOND_MENU);
             render_menu(&menu_principal, 150);
-            if (c == 0) { load_vitrine(); etat = ETAT_CHOIX_VOITURE; }               // Jouer
-            if (c == 1) etat = ETAT_CHOIX_ENTRAINEMENT;                              // Entraîner l'IA
+            if (c >= 0 && c <= 2) {                      // Jouer, Entraîner l'IA, Regarder l'IA : on choisit d'abord la voiture
+                mode = (Mode)c;
+                load_vitrine();
+                etat = ETAT_CHOIX_VOITURE;
+            }
             if (c == 3 || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_QUITTER;             // Quitter
         } break;
 
@@ -213,7 +232,12 @@ int main(int argc, char **argv)
             render_record(records_get(&records, play.world.track.name, play.car.params.name), play.new_record, 435);
             render_menu(&menu_resultats, 470);
             if (c == 0) { play_restart(&play); etat = ETAT_COURSE; }                             // Recommencer
-            if (c == 1) { play_free(&play); charge = false; update_circuit_menu(voiture); etat = ETAT_CHOIX_CIRCUIT; }         // Changer de circuit
+            if (c == 1) {                                                                        // Changer de circuit
+                play_free(&play);
+                charge = false;
+                update_circuit_menu(voiture);
+                etat = (mode == MODE_JOUER) ? ETAT_CHOIX_CIRCUIT : ETAT_CHOIX_ENTRAINEMENT;
+            }
             if (c == 2) { play_free(&play); charge = false; etat = ETAT_MENU; }                  // Menu principal
         } break;
 
@@ -226,7 +250,12 @@ int main(int argc, char **argv)
                 v->heading += 0.8f * GetFrameTime();         // elle tourne doucement
                 render_car_preview(v, GetScreenWidth() / 2, 530, 5.0f);
             }
-            if (c >= 0 && c < NB_VOITURES) { voiture = c; update_circuit_menu(c); etat = ETAT_CHOIX_CIRCUIT; }  // retenir le choix, passer aux circuits
+            if (c >= 0 && c < NB_VOITURES) {             // retenir le choix, passer aux circuits
+                voiture = c;
+                update_circuit_menu(c);
+                update_ia_menu(c, mode);
+                etat = (mode == MODE_JOUER) ? ETAT_CHOIX_CIRCUIT : ETAT_CHOIX_ENTRAINEMENT;
+            }
             if (c == NB_VOITURES|| IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;
         } break;        
 
@@ -234,8 +263,14 @@ int main(int argc, char **argv)
             int c = menu_input(&menu_entrainement);
             ClearBackground(FOND_MENU);
             render_menu(&menu_entrainement, 150);
-            if (c >= 0 && c < NB_CIRCUITS && training_start(&training, CIRCUITS[c], VOITURES[0])) etat = ETAT_ENTRAINEMENT;
-            if (c == NB_CIRCUITS || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_MENU;                  // Retour
+            if (c >= 0 && c < NB_CIRCUITS && mode == MODE_ENTRAINER) {
+                if (training_start(&training, CIRCUITS[c], VOITURES[voiture])) etat = ETAT_ENTRAINEMENT;
+            }
+            if (c >= 0 && c < NB_CIRCUITS && mode == MODE_REGARDER) {
+                charge = play_start(&play, CIRCUITS[c], VOITURES[voiture]);
+                if (charge) { play_watch(&play); etat = ETAT_COURSE; }       // une course, mais c'est l'IA qui conduit
+            }
+            if (c == NB_CIRCUITS || IsKeyPressed(KEY_ESCAPE)) etat = ETAT_CHOIX_VOITURE;         // Retour
         } break;
 
         case ETAT_ENTRAINEMENT:

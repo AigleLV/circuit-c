@@ -1,4 +1,5 @@
 #include "ai.h"
+#include <stdio.h>     // snprintf
 
 // Un cerveau pour conduire : les 13 capteurs en entrée, 2 couches cachées, et 2 sorties. false si plus de mémoire
 bool ai_create(NeuralNet *nn)
@@ -6,6 +7,13 @@ bool ai_create(NeuralNet *nn)
     const int tailles[] = { SENSOR_COUNT, AI_HIDDEN, AI_HIDDEN, AI_OUTPUTS };
     return nn_create(nn, 4, tailles);
 }
+
+// Écrit dans buf le fichier du champion de ce circuit avec cette voiture : "brains/Ovale_GT.bin"
+void ai_path(char *buf, int size, const char *circuit, const char *voiture)
+{
+    snprintf(buf, size, "%s/%s_%s.bin", AI_DIR, circuit, voiture);
+}
+
 
 // Remplace nn par le cerveau du fichier. false, et nn inchangé, si le fichier ne va pas
 bool ai_load(NeuralNet *nn, const char *path)

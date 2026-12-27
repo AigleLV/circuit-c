@@ -50,8 +50,10 @@ void training_update(Training *t)
     if (IsKeyPressed(KEY_SPACE)) t->vitesse = (t->vitesse + 1) % NB_VITESSES;    // 0, 1, 2, 0, 1, 2…
     if (IsKeyPressed(KEY_C))     t->suivre  = !t->suivre;                        // l'inverse de ce que c'était
     if (IsKeyPressed(KEY_S) && t->evo.generation > 1) {  // S : sauvegarder le champion
+        char path[128];
+        ai_path(path, sizeof path, t->world.track.name, t->evo.params.name);
         MakeDirectory(AI_DIR);
-        t->sauve = nn_save(&t->evo.pop[0].nn, AI_FILE);  // case 0 : le meilleur de la génération précédente
+        t->sauve = nn_save(&t->evo.pop[0].nn, path);     // case 0 : le meilleur de la génération précédente
     }
 
     // 2. Vitesse max : on calcule sans s'arrêter, presque jusqu'à l'image suivante

@@ -87,6 +87,20 @@ bool play_start(Play *p, const char *circuit, const char *voiture)
     return true;
 }
 
+// Donne le volant au champion entraîné sur ce circuit avec cette voiture. false s'il n'y en a pas
+bool play_watch(Play *p)
+{
+    char path[128];
+    ai_path(path, sizeof path, p->world.track.name, p->car.params.name);
+    if (!ai_load(&p->cerveau, path)) return false;
+    p->ia     = true;                            // c'est l'IA qui conduit
+    p->numero = 0;                               // 0 : ce cerveau vient d'un fichier
+    p->sauve  = true;
+    play_restart(p);                             // tout le monde sur la grille
+    return true;
+}
+
+
 // Recommence : voiture sur la grille, chrono et traces à zéro
 void play_restart(Play *p)
 {
