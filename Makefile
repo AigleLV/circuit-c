@@ -43,7 +43,7 @@ test:
 
 # Entraîner l'IA, sans fenêtre
 train: $(BIN)
-	@mkdir -p brains
+	@mkdir -p brains logs
 	./$(BIN) --train $(or $(CIRCUIT),circuits/ovale.txt) $(or $(VOITURE),voitures/gt.txt)
 
 

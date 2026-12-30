@@ -501,7 +501,7 @@ après génération. Tu regardes l'IA progresser en direct.
 - [x] Contrôle du temps : ×1, ×10, max (headless pur)
 - [x] Sauvegarder le meilleur cerveau à chaque génération, et un journal `logs/train.csv`
       (génération, fitness max, fitness moyenne, graine, hyperparamètres)
-- [ ] Afficher la **courbe d'apprentissage** dans le HUD
+- [x] Afficher la **courbe d'apprentissage** dans le HUD
 - [x] Mode « Regarder l'IA » : charger un cerveau sauvegardé et le regarder piloter
 
 **Notions C :** tableaux de `struct`, `qsort` et pointeurs de fonctions, `memcpy`.

@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <time.h>      // clock
 #include "train.h"
-#include "evo.h"
+#include "history.h"
 
 #define GENERATIONS 40     // combien de générations
 
@@ -20,6 +20,7 @@ int train_run(const char *circuit, const char *voiture)
     ai_path(path, sizeof path, w.track.name, evo.params.name);
 
     bool    ok    = true;                                // le dernier cerveau a-t-il pu être sauvegardé ?
+    bool    journal = true;                              // la dernière ligne du journal a-t-elle pu être écrite ?
     clock_t debut = clock();
     while (evo.generation <= GENERATIONS) {
         evo_start(&evo, &w);                             // toutes les voitures au départ
@@ -31,11 +32,14 @@ int train_run(const char *circuit, const char *voiture)
                    evo.generation, best->fitness, best->best, best->off, evo_mean(&evo));
         }
         ok = nn_save(&best->nn, path);                // à chaque génération : on peut arrêter quand on veut
+        journal = history_log(&evo, w.track.name);       // AVANT evo_next        
         evo_next(&evo);                                  // la génération suivante
     }
     printf("%s : %.1f s de calcul\n", w.track.name, (double)(clock() - debut) / CLOCKS_PER_SEC);
     if (ok) printf("Meilleur cerveau sauvegardé dans %s\n", path);
     else    fprintf(stderr, "Erreur : impossible d'écrire %s\n", path);
+    if (journal) printf("Scores ajoutés dans %s\n", LOG_FILE);
+    else         fprintf(stderr, "Erreur : impossible d'écrire %s\n", LOG_FILE);
 
     evo_free(&evo);
     world_free(&w);

@@ -579,7 +579,7 @@ void render_ai(int numero, float total, bool sauve)
 }
 
 // Le panneau de l'entraînement, en haut au milieu : la génération, et les scores de la précédente
-void render_training(const Evolution *e, float meilleur, float moyenne, const char *vitesse, bool sauve)
+void render_training(const Evolution *e, const History *h, const char *vitesse, bool sauve)
 {
     int en_vie = 0;
     for (int i = 0; i < EVO_POP; i++) en_vie += e->pop[i].alive;      // true compte pour 1
@@ -589,17 +589,55 @@ void render_training(const Evolution *e, float meilleur, float moyenne, const ch
     DrawText(TextFormat("GÉNÉRATION %d", e->generation), x + 15, 12, 30, YELLOW);
     DrawText(TextFormat("vitesse %s", vitesse), x + 380, 18, 20, RAYWHITE);
     DrawText(TextFormat("%d voitures roulent encore, %d s", en_vie, (int)e->time), x + 15, 48, 20, LIGHTGRAY);
-    if (e->generation > 1) {
-        DrawText(TextFormat("Génération %d : meilleur %.0f, moyenne %.0f", e->generation - 1, meilleur, moyenne), x + 15, 73, 20, RAYWHITE);
+    if (h->count > 0) {
+        const Score *s = &h->pts[h->count - 1];                       // la dernière génération notée
+        DrawText(TextFormat("Génération %d : meilleur %.0f, moyenne %.0f", h->count, s->best, s->mean), x + 15, 73, 20, RAYWHITE);
     }
 
-    const char *touche = sauve ? "Champion sauvegardé !" : "ESPACE : vitesse    C : caméra    S : sauvegarder    ÉCHAP : menu";
+    const char *touche = sauve ? "Champion sauvegardé !" : "ESPACE : vitesse    C : caméra    TAB : courbe    S : sauvegarder    ÉCHAP : menu";
     int w = MeasureText(touche, 20);
     int y = GetScreenHeight() - 35;
     DrawRectangle(GetScreenWidth() / 2 - w / 2 - 15, y - 8, w + 30, 36, Fade(BLACK, 0.5f));
     DrawText(touche, GetScreenWidth() / 2 - w / 2, y, 20, sauve ? YELLOW : LIGHTGRAY);
 }
 
+// Où dessiner le score v de la génération i ? La 1re à gauche, la dernière à droite, max en haut, min en bas
+static Vector2 curve_point(Rectangle cadre, int i, int n, float v, float min, float max)
+{
+    return (Vector2){
+        cadre.x + cadre.width  * i / (n - 1),
+        cadre.y + cadre.height * (max - v) / (max - min),
+    };
+}
+
+// La courbe d'apprentissage, en bas à gauche : le meilleur score de chaque génération en jaune, la moyenne en bleu
+void render_curve(const History *h)
+{
+    int n = h->count;
+    if (n < 2) return;                                                // il faut deux points pour faire un trait
+
+    // 1. Le plus petit et le plus grand score : ils donnent l'échelle
+    float min = 0.0f, max = 1.0f;
+    for (int i = 0; i < n; i++) {
+        if (h->pts[i].mean < min) min = h->pts[i].mean;
+        if (h->pts[i].best > max) max = h->pts[i].best;
+    }
+
+    // 2. Le fond, les légendes et la ligne du zéro
+    Rectangle cadre = { 20, GetScreenHeight() - 200, 260, 120 };      // x, y, largeur, hauteur
+    DrawRectangle(cadre.x - 10, cadre.y - 35, cadre.width + 20, cadre.height + 45, Fade(BLACK, 0.6f));
+    DrawText(TextFormat("meilleur %.0f", max), cadre.x, cadre.y - 28, 20, YELLOW);
+    DrawText("moyenne", cadre.x + 175, cadre.y - 28, 20, SKYBLUE);
+    DrawLineV(curve_point(cadre, 0, n, 0.0f, min, max), curve_point(cadre, n - 1, n, 0.0f, min, max), GRAY);
+
+    // 3. Les deux courbes : un trait entre chaque génération et la suivante
+    int pas = 1 + n / 500;                                            // très long entraînement : on saute des générations
+    for (int i = pas; i < n; i += pas) {
+        const Score *a = &h->pts[i - pas], *b = &h->pts[i];
+        DrawLineEx(curve_point(cadre, i - pas, n, a->mean, min, max), curve_point(cadre, i, n, b->mean, min, max), 2.0f, SKYBLUE);
+        DrawLineEx(curve_point(cadre, i - pas, n, a->best, min, max), curve_point(cadre, i, n, b->best, min, max), 2.0f, YELLOW);
+    }
+}
 
 
 

@@ -24,8 +24,9 @@ bool training_start(Training *t, const char *circuit, const char *voiture)
 
     t->vitesse     = 0;
     t->accumulator = 0.0f;
-    t->meilleur    = 0.0f;
-    t->moyenne     = 0.0f;
+    t->scores      = (History){ 0 };                     // aucune génération finie
+    t->courbe      = true;
+    MakeDirectory(LOG_DIR);
     t->suivre      = false;
     t->sauve       = false;
     return true;
@@ -36,9 +37,9 @@ static void training_step(Training *t)
 {
     if (evo_step(&t->evo, &t->world)) return;            // la génération roule encore
 
-    t->meilleur = evo_best(&t->evo)->fitness;            // AVANT evo_next
-    t->moyenne  = evo_mean(&t->evo);
-    t->sauve    = false;                                 // un nouveau champion, pas encore sauvegardé
+    history_add(&t->scores, evo_best(&t->evo)->fitness, evo_mean(&t->evo));   // pour la courbe : le meilleur score, puis la moyenne
+    history_log(&t->evo, t->world.track.name);           // pour le journal
+    t->sauve = false;                                    // un nouveau champion, pas encore sauvegardé
     evo_next(&t->evo);                                   // fabriquer la génération suivante
     evo_start(&t->evo, &t->world);                       // la mettre au départ
 }
@@ -49,6 +50,7 @@ void training_update(Training *t)
     // 1. Les touches
     if (IsKeyPressed(KEY_SPACE)) t->vitesse = (t->vitesse + 1) % NB_VITESSES;    // 0, 1, 2, 0, 1, 2…
     if (IsKeyPressed(KEY_C))     t->suivre  = !t->suivre;                        // l'inverse de ce que c'était
+    if (IsKeyPressed(KEY_TAB))   t->courbe  = !t->courbe;                        // TAB : montrer ou cacher la courbe
     if (IsKeyPressed(KEY_S) && t->evo.generation > 1) {  // S : sauvegarder le champion
         char path[128];
         ai_path(path, sizeof path, t->world.track.name, t->evo.params.name);
@@ -91,13 +93,15 @@ void training_draw(const Training *t)
         doree.params.color[2] = 0;
         render_car(&doree);                              // … dessinée en dernier, par-dessus les autres
     render_end_world();
-    render_training(&t->evo, t->meilleur, t->moyenne, NOMS_VITESSES[t->vitesse], t->sauve);
+    render_training(&t->evo, &t->scores, NOMS_VITESSES[t->vitesse], t->sauve);
+    if (t->courbe) render_curve(&t->scores);
 }
 
 // Rend la mémoire du sol, de la population et du circuit
 void training_free(Training *t)
 {
     render_terrain_free();
+    history_free(&t->scores);    
     evo_free(&t->evo);
     world_free(&t->world);
 }
