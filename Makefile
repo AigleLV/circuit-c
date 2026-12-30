@@ -46,6 +46,9 @@ train: $(BIN)
 	@mkdir -p brains logs
 	./$(BIN) --train $(or $(CIRCUIT),circuits/ovale.txt) $(or $(VOITURE),voitures/gt.txt)
 
+# Faire passer un cerveau sur tous les circuits
+eval: $(BIN)
+	./$(BIN) --eval $(or $(CERVEAU),brains/Ovale_GT.bin) $(or $(VOITURE),voitures/gt.txt)
 
 debug: CFLAGS  += -g -O0 -fsanitize=address,undefined
 debug: LDFLAGS += -fsanitize=address,undefined
@@ -57,4 +60,4 @@ clean:
 # -MMD -MP génère des fichiers .d : si un .h change, les .c qui l'incluent sont recompilés.
 -include $(OBJ:.o=.d)
 
-.PHONY: all run sim train test debug clean
+.PHONY: all run sim train eval test debug clean

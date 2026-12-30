@@ -10,6 +10,7 @@
 #include "render.h"
 #include "train.h"
 #include "ai.h"
+#include "eval.h"
 
 // ============================================================
 //  RÉGLAGES ET DONNÉES
@@ -156,6 +157,9 @@ int main(int argc, char **argv)
     
     if (argc > 1 && strcmp(argv[1], "--train") == 0) {           // ./bin/circuit --train [circuit] : entraîner l'IA
         return train_run(argc > 2 ? argv[2] : CIRCUITS[0], argc > 3 ? argv[3] : VOITURES[0]);
+    }
+    if (argc > 2 && strcmp(argv[1], "--eval") == 0) {            // ./bin/circuit --eval cerveau [voiture] : l'examen sur tous les circuits
+        return eval_run(argv[2], argc > 3 ? argv[3] : VOITURES[0], CIRCUITS, NB_CIRCUITS);
     }
 
     InitWindow(1280, 720, "CIRCUIT");

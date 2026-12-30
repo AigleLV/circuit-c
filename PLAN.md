@@ -516,7 +516,7 @@ faille dans ta fitness pour tricher. Ça arrivera, et c'est très instructif !
 **Objectif :** une IA entraînée sur certains circuits sait piloter sur un circuit
 **qu'elle n'a jamais vu**. L'entraînement utilise tous les cœurs du processeur.
 
-- [ ] Constater le **surapprentissage** : une IA entraînée sur un seul circuit l'apprend
+- [x] Constater le **surapprentissage** : une IA entraînée sur un seul circuit l'apprend
       « par cœur » et échoue ailleurs
 - [ ] Évaluer chaque cerveau sur plusieurs circuits (fitness = moyenne, ou minimum)
 - [ ] **Circuits d'entraînement / circuits de test** : garder 1 ou 2 circuits jamais vus
